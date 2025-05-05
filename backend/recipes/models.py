@@ -1,5 +1,8 @@
 from django.db import models
+from django.conf import settings
 from django.core.validators import MinValueValidator
+
+User = settings.AUTH_USER_MODEL  # 'users.User'
 
 class Ingredient(models.Model):
     name = models.CharField(max_length=128, verbose_name='Название ингредиента')
@@ -12,6 +15,7 @@ class Ingredient(models.Model):
 
     def __str__(self):
         return f'{self.name} ({self.measurement_unit})'
+
 
 class Tag(models.Model):
     name = models.CharField(max_length=128, unique=True, verbose_name='Тег')
@@ -27,7 +31,7 @@ class Tag(models.Model):
 
 
 class ShoppingCart(models.Model):
-    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='shopping_cart', verbose_name='Пользователь')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='shopping_cart', verbose_name='Пользователь')
     recipe = models.ForeignKey('Recipe', on_delete=models.CASCADE, related_name='in_shopping_carts', verbose_name='Рецепт')
 
     class Meta:
@@ -40,7 +44,7 @@ class ShoppingCart(models.Model):
 
 
 class Favorite(models.Model):
-    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='favorites', verbose_name='Пользователь')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='favorites', verbose_name='Пользователь')
     recipe = models.ForeignKey('Recipe', on_delete=models.CASCADE, related_name='in_favorites', verbose_name='Рецепт')
 
     class Meta:
@@ -53,8 +57,8 @@ class Favorite(models.Model):
 
 
 class Follow(models.Model):
-    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='follower', verbose_name='Подписчик')
-    author = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='following', verbose_name='Автор')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='follower', verbose_name='Подписчик')
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='following', verbose_name='Автор')
 
     class Meta:
         verbose_name = 'Подписка'
@@ -79,7 +83,7 @@ class IngredientAmount(models.Model):
 
 class Recipe(models.Model):
     name = models.CharField(max_length=256, verbose_name='Название рецепта')
-    author = models.ForeignKey('auth.User', on_delete=models.CASCADE, verbose_name='Автор')
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, verbose_name='Автор')
     ingredients = models.ManyToManyField(
         Ingredient,
         through='IngredientAmount',
@@ -101,3 +105,15 @@ class Recipe(models.Model):
 
     def __str__(self):
         return self.name
+
+class Subscription(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='recipe_subscriptions'  # ← Новый related_name
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='author_subscribers'  # ← Уникальный related_name
+    )
