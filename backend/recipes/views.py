@@ -1,6 +1,8 @@
-from rest_framework import generics, filters
-from .models import Tag, Ingredient
-from .serializers import TagSerializer, IngredientSerializer
+from rest_framework import generics, filters, viewsets
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from django_filters.rest_framework import DjangoFilterBackend
+from .models import Tag, Ingredient, Recipe
+from .serializers import TagSerializer, IngredientSerializer, RecipeSerializer
 
 class TagListView(generics.ListAPIView):
     queryset = Tag.objects.all()
@@ -25,4 +27,12 @@ class IngredientListView(generics.ListAPIView):
 class IngredientDetailView(generics.RetrieveAPIView):
     queryset = Ingredient.objects.all()
     serializer_class = IngredientSerializer
+
+class RecipeViewSet(viewsets.ModelViewSet):
+    queryset = Recipe.objects.all()
+    serializer_class = RecipeSerializer
+    permission_classes = [IsAuthenticatedOrReadOnly]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter]
+    filterset_fields = ['author', 'tags']
+    search_fields = ['name', 'text']
 
