@@ -20,10 +20,10 @@ from users.views import UserListView, UserDetailView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('api/users/', UserListView.as_view()),
-    path('api/users/<int:id>/', UserDetailView.as_view()),
+    path('api/', include('users.urls')),
     path('api/', include('djoser.urls')),
     path('api/', include('djoser.urls.jwt')),
     path('api/auth/', include('djoser.urls.authtoken')),
     path('api/', include('recipes.urls')),
 ]
+

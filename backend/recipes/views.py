@@ -1,7 +1,12 @@
 from rest_framework import generics, filters, viewsets
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework import status
 from django_filters.rest_framework import DjangoFilterBackend
-from .models import Tag, Ingredient, Recipe
+from django.http import HttpResponse
+
+from .models import Tag, Ingredient, Recipe, ShoppingCart, IngredientAmount, Favorite
 from .serializers import TagSerializer, IngredientSerializer, RecipeSerializer
 
 class TagListView(generics.ListAPIView):
@@ -28,6 +33,12 @@ class IngredientDetailView(generics.RetrieveAPIView):
     queryset = Ingredient.objects.all()
     serializer_class = IngredientSerializer
 
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework import status
+from django.http import HttpResponse
+from .models import ShoppingCart, IngredientAmount
+
 class RecipeViewSet(viewsets.ModelViewSet):
     queryset = Recipe.objects.all()
     serializer_class = RecipeSerializer
@@ -35,4 +46,60 @@ class RecipeViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
     filterset_fields = ['author', 'tags']
     search_fields = ['name', 'text']
+
+    @action(detail=True, methods=['post'], permission_classes=[IsAuthenticatedOrReadOnly])
+    def favorite(self, request, pk=None):
+        recipe = self.get_object()
+        user = request.user
+        if Favorite.objects.filter(user=user, recipe=recipe).exists():
+            return Response({'errors': 'Рецепт уже в избранном.'}, status=status.HTTP_400_BAD_REQUEST)
+        Favorite.objects.create(user=user, recipe=recipe)
+        return Response({'success': 'Рецепт добавлен в избранное.'}, status=status.HTTP_201_CREATED)
+
+    @favorite.mapping.delete
+    def remove_from_favorite(self, request, pk=None):
+        recipe = self.get_object()
+        user = request.user
+        obj = Favorite.objects.filter(user=user, recipe=recipe)
+        if obj.exists():
+            obj.delete()
+            return Response({'success': 'Рецепт удалён из избранного.'}, status=status.HTTP_204_NO_CONTENT)
+        return Response({'errors': 'Рецепта не было в избранном.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=['post'], permission_classes=[IsAuthenticatedOrReadOnly])
+    def shopping_cart(self, request, pk=None):
+        recipe = self.get_object()
+        user = request.user
+        if ShoppingCart.objects.filter(user=user, recipe=recipe).exists():
+            return Response({'errors': 'Рецепт уже в списке покупок.'}, status=status.HTTP_400_BAD_REQUEST)
+        ShoppingCart.objects.create(user=user, recipe=recipe)
+        return Response({'success': 'Рецепт добавлен в список покупок.'}, status=status.HTTP_201_CREATED)
+
+    @shopping_cart.mapping.delete
+    def remove_from_shopping_cart(self, request, pk=None):
+        recipe = self.get_object()
+        user = request.user
+        obj = ShoppingCart.objects.filter(user=user, recipe=recipe)
+        if obj.exists():
+            obj.delete()
+            return Response({'success': 'Рецепт удалён из списка покупок.'}, status=status.HTTP_204_NO_CONTENT)
+        return Response({'errors': 'Рецепта не было в списке покупок.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=['get'], permission_classes=[IsAuthenticatedOrReadOnly])
+    def download_shopping_cart(self, request):
+        user = request.user
+        ingredients = IngredientAmount.objects.filter(
+            recipe__in=ShoppingCart.objects.filter(user=user).values_list('recipe', flat=True)
+        ).select_related('ingredient')
+        shopping_dict = {}
+        for item in ingredients:
+            name = item.ingredient.name
+            unit = item.ingredient.measurement_unit
+            key = (name, unit)
+            shopping_dict[key] = shopping_dict.get(key, 0) + item.amount
+        lines = [f'{name} ({unit}) — {amount}' for (name, unit), amount in shopping_dict.items()]
+        content = '\n'.join(lines)
+        response = HttpResponse(content, content_type='text/plain')
+        response['Content-Disposition'] = 'attachment; filename="shopping_cart.txt"'
+        return response
 
