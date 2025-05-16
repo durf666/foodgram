@@ -1,5 +1,5 @@
 from rest_framework import generics, filters, viewsets
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.permissions import IsAuthenticatedOrReadOnly, IsAuthenticated
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import status
@@ -7,7 +7,8 @@ from django_filters.rest_framework import DjangoFilterBackend
 from django.http import HttpResponse
 
 from .models import Tag, Ingredient, Recipe, ShoppingCart, IngredientAmount, Favorite
-from .serializers import TagSerializer, IngredientSerializer, RecipeSerializer
+from .serializers import TagSerializer, IngredientSerializer, RecipeReadSerializer, RecipeWriteSerializer
+from .filters import RecipeFilter
 
 class TagListView(generics.ListAPIView):
     queryset = Tag.objects.all()
@@ -41,11 +42,36 @@ from .models import ShoppingCart, IngredientAmount
 
 class RecipeViewSet(viewsets.ModelViewSet):
     queryset = Recipe.objects.all()
-    serializer_class = RecipeSerializer
     permission_classes = [IsAuthenticatedOrReadOnly]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
-    filterset_fields = ['author', 'tags']
+    filterset_class = RecipeFilter
     search_fields = ['name', 'text']
+
+
+    def get_serializer_class(self):
+        if self.action in ('create', 'update', 'partial_update'):
+            return RecipeWriteSerializer
+        return RecipeReadSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(author=self.request.user)
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        read_serializer = RecipeReadSerializer(serializer.instance, context={'request': request})
+        headers = self.get_success_headers(serializer.data)
+        return Response(read_serializer.data, status=201, headers=headers)
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        read_serializer = RecipeReadSerializer(instance, context={'request': request})
+        return Response(read_serializer.data)
 
     @action(detail=True, methods=['post'], permission_classes=[IsAuthenticatedOrReadOnly])
     def favorite(self, request, pk=None):

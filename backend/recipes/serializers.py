@@ -29,18 +29,38 @@ class AuthorSerializer(serializers.ModelSerializer):
         model = User
         fields = ('id', 'email', 'username', 'first_name', 'last_name')
 
+class RecipeTagWriteSerializer(serializers.ModelSerializer):
+    """
+    Сериализатор для записи тегов рецепта.
+    Использует PrimaryKeyRelatedField для связи по ID
+    """
+    id = serializers.PrimaryKeyRelatedField(queryset=Tag.objects.all())
+    
+    class Meta:
+        model = Recipe.tags.through
+        fields = ('id',)
+
 class RecipeIngredientWriteSerializer(serializers.ModelSerializer):
-    id = serializers.PrimaryKeyRelatedField(queryset=Ingredient.objects.all(), source='ingredient')
+    """
+    Сериализатор для записи ингредиентов рецепта.
+    Использует PrimaryKeyRelatedField для связи по ID ингредиента.
+    Пример: {"id": 1, "amount": 100}
+    """
+    id = serializers.PrimaryKeyRelatedField(queryset=Ingredient.objects.all())
     amount = serializers.IntegerField()
 
     class Meta:
         model = IngredientAmount
         fields = ('id', 'amount')
 
-class RecipeSerializer(serializers.ModelSerializer):
-    tags = TagSerializer(many=True, read_only=True)
+
+class RecipeReadSerializer(serializers.ModelSerializer):
+    """
+    Сериализатор для чтения рецепта: возвращает полные объекты тегов и ингредиентов
+    """
+    tags = TagSerializer(many=True)
+    ingredients = IngredientAmountSerializer(many=True, source='ingredient_amounts')
     author = AuthorSerializer(read_only=True)
-    ingredients = IngredientAmountSerializer(source='ingredient_amounts', many=True, read_only=True)
     image = Base64ImageField()
     is_favorited = serializers.SerializerMethodField()
     is_in_shopping_cart = serializers.SerializerMethodField()
@@ -48,14 +68,63 @@ class RecipeSerializer(serializers.ModelSerializer):
     class Meta:
         model = Recipe
         fields = (
-            'id', 'tags', 'author', 'ingredients', 'is_favorited',
-            'is_in_shopping_cart', 'name', 'image', 'text', 'cooking_time'
+            'id', 'tags', 'author', 'ingredients',
+            'is_favorited', 'is_in_shopping_cart', 'name', 'image',
+            'text', 'cooking_time'
         )
 
     def get_is_favorited(self, obj):
-        # TODO: Реализовать после добавления модели избранного
-        return False
+        user = self.context['request'].user
+        if user.is_anonymous:
+            return False
+        return obj.in_favorites.filter(user=user).exists()
 
     def get_is_in_shopping_cart(self, obj):
-        # TODO: Реализовать после добавления модели корзины
-        return False
+        return False  # или твоя логика
+
+
+class RecipeWriteSerializer(serializers.ModelSerializer):
+    """
+    Сериализатор для записи рецепта: принимает id тегов и ингредиентов
+    """
+    tags = serializers.PrimaryKeyRelatedField(queryset=Tag.objects.all(), many=True)
+    ingredients = RecipeIngredientWriteSerializer(many=True)
+    image = Base64ImageField()
+
+    class Meta:
+        model = Recipe
+        fields = ('tags', 'ingredients', 'name', 'image', 'text', 'cooking_time')
+
+    def create_ingredients(self, recipe, ingredients_data):
+        """Создаёт связи рецепт-ингредиент"""
+        for item in ingredients_data:
+            IngredientAmount.objects.create(
+                recipe=recipe,
+                ingredient=item['id'],
+                amount=item['amount']
+            )
+
+    def create(self, validated_data):
+        tags = validated_data.pop('tags', [])
+        ingredients_data = validated_data.pop('ingredients', [])
+        recipe = Recipe.objects.create(**validated_data)
+        recipe.tags.set(tags)
+        self.create_ingredients(recipe, ingredients_data)
+        return recipe
+
+    def update(self, instance, validated_data):
+        tags = validated_data.pop('tags', None)
+        ingredients_data = validated_data.pop('ingredients', None)
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        if tags is not None:
+            instance.tags.set(tags)
+        if ingredients_data is not None:
+            instance.ingredient_amounts.all().delete()
+            self.create_ingredients(instance, ingredients_data)
+        instance.save()
+        return instance
+
+
+# Для обратной совместимости
+RecipeSerializer = RecipeReadSerializer
