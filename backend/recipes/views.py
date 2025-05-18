@@ -1,5 +1,6 @@
 from rest_framework import generics, filters, viewsets
 from rest_framework.permissions import IsAuthenticatedOrReadOnly, IsAuthenticated
+from .permissions import IsAuthorOrReadOnly
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import status
@@ -7,7 +8,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from django.http import HttpResponse
 
 from .models import Tag, Ingredient, Recipe, ShoppingCart, IngredientAmount, Favorite
-from .serializers import TagSerializer, IngredientSerializer, RecipeReadSerializer, RecipeWriteSerializer
+from .serializers import TagSerializer, IngredientSerializer, RecipeReadSerializer, RecipeWriteSerializer, RecipeShortSerializer
 from .filters import RecipeFilter
 
 class TagListView(generics.ListAPIView):
@@ -27,7 +28,7 @@ class IngredientListView(generics.ListAPIView):
         queryset = Ingredient.objects.all()
         name = self.request.query_params.get('name')
         if name:
-            queryset = queryset.filter(name__istartswith=name)
+            queryset = queryset.filter(name__startswith=name)
         return queryset
 
 class IngredientDetailView(generics.RetrieveAPIView):
@@ -40,18 +41,47 @@ from rest_framework import status
 from django.http import HttpResponse
 from .models import ShoppingCart, IngredientAmount
 
+from rest_framework.exceptions import PermissionDenied, NotFound
+
+from rest_framework.pagination import LimitOffsetPagination
+
 class RecipeViewSet(viewsets.ModelViewSet):
     queryset = Recipe.objects.all()
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAuthenticatedOrReadOnly, IsAuthorOrReadOnly]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
     filterset_class = RecipeFilter
     search_fields = ['name', 'text']
+    pagination_class = LimitOffsetPagination
+
+    @action(detail=True, methods=['get'], url_path='get-link')
+    def get_short_link(self, request, pk=None):
+        recipe = self.get_object()
+        short_link = f"https://foodgram.example.org/s/{recipe.id}"
+        return Response({'short-link': short_link}, status=status.HTTP_200_OK)
+
+    def destroy(self, request, *args, **kwargs):
+        from .models import Recipe
+        recipe_id = kwargs.get('pk')
+        recipe = Recipe.objects.filter(pk=recipe_id).first()
+        if not recipe:
+            from rest_framework.exceptions import NotFound
+            raise NotFound('Рецепт не найден.')
+        if recipe.author != request.user:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('Удалять можно только свои рецепты!')
+        return super().destroy(request, *args, **kwargs)
+
+    @action(detail=False, methods=['get'], url_path='shopping_cart/count', permission_classes=[IsAuthenticated])
+    def shopping_cart_count(self, request):
+        user = request.user
+        count = ShoppingCart.objects.filter(user=user).count()
+        return Response({'count': count})
 
 
     def get_serializer_class(self):
-        if self.action in ('create', 'update', 'partial_update'):
-            return RecipeWriteSerializer
-        return RecipeReadSerializer
+        if self.action in ('list', 'retrieve'):
+            return RecipeReadSerializer
+        return RecipeWriteSerializer
 
     def perform_create(self, serializer):
         serializer.save(author=self.request.user)
@@ -61,7 +91,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         self.perform_create(serializer)
         read_serializer = RecipeReadSerializer(serializer.instance, context={'request': request})
-        headers = self.get_success_headers(serializer.data)
+        headers = self.get_success_headers(read_serializer.data)
         return Response(read_serializer.data, status=201, headers=headers)
 
     def update(self, request, *args, **kwargs):
@@ -80,7 +110,8 @@ class RecipeViewSet(viewsets.ModelViewSet):
         if Favorite.objects.filter(user=user, recipe=recipe).exists():
             return Response({'errors': 'Рецепт уже в избранном.'}, status=status.HTTP_400_BAD_REQUEST)
         Favorite.objects.create(user=user, recipe=recipe)
-        return Response({'success': 'Рецепт добавлен в избранное.'}, status=status.HTTP_201_CREATED)
+        serializer = RecipeShortSerializer(recipe, context={'request': request})
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     @favorite.mapping.delete
     def remove_from_favorite(self, request, pk=None):
@@ -99,7 +130,8 @@ class RecipeViewSet(viewsets.ModelViewSet):
         if ShoppingCart.objects.filter(user=user, recipe=recipe).exists():
             return Response({'errors': 'Рецепт уже в списке покупок.'}, status=status.HTTP_400_BAD_REQUEST)
         ShoppingCart.objects.create(user=user, recipe=recipe)
-        return Response({'success': 'Рецепт добавлен в список покупок.'}, status=status.HTTP_201_CREATED)
+        serializer = RecipeShortSerializer(recipe, context={'request': request})
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     @shopping_cart.mapping.delete
     def remove_from_shopping_cart(self, request, pk=None):

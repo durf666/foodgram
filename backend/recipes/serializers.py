@@ -60,8 +60,14 @@ class RecipeReadSerializer(serializers.ModelSerializer):
     """
     tags = TagSerializer(many=True)
     ingredients = IngredientAmountSerializer(many=True, source='ingredient_amounts')
-    author = AuthorSerializer(read_only=True)
-    image = Base64ImageField()
+    from users.serializers_common import UserMiniSerializer
+    author = UserMiniSerializer(read_only=True)
+    image = serializers.SerializerMethodField()
+
+    def get_image(self, obj):
+        if obj.image:
+            return obj.image.url
+        return ""  # всегда строка, даже если изображения нет
     is_favorited = serializers.SerializerMethodField()
     is_in_shopping_cart = serializers.SerializerMethodField()
 
@@ -80,7 +86,10 @@ class RecipeReadSerializer(serializers.ModelSerializer):
         return obj.in_favorites.filter(user=user).exists()
 
     def get_is_in_shopping_cart(self, obj):
-        return False  # или твоя логика
+        user = self.context['request'].user
+        if user.is_anonymous:
+            return False
+        return obj.in_shopping_carts.filter(user=user).exists()
 
 
 class RecipeWriteSerializer(serializers.ModelSerializer):
@@ -90,6 +99,55 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
     tags = serializers.PrimaryKeyRelatedField(queryset=Tag.objects.all(), many=True)
     ingredients = RecipeIngredientWriteSerializer(many=True)
     image = Base64ImageField()
+
+    def validate_ingredients(self, value):
+        if not value:
+            raise serializers.ValidationError('Поле ingredients не может быть пустым!')
+        ingredient_ids = []
+        for ingredient in value:
+            amount = ingredient.get('amount')
+            if amount is None or amount < 1:
+                raise serializers.ValidationError('Количество каждого ингредиента должно быть не меньше 1!')
+            ingr_id = ingredient.get('id')
+            if ingr_id in ingredient_ids:
+                raise serializers.ValidationError('Ингредиенты не должны повторяться!')
+            ingredient_ids.append(ingr_id)
+        return value
+
+    def validate_tags(self, value):
+        if not value:
+            raise serializers.ValidationError('Поле tags не может быть пустым!')
+        tag_ids = []
+        for tag in value:
+            if tag in tag_ids:
+                raise serializers.ValidationError('Теги не должны повторяться!')
+            tag_ids.append(tag)
+        return value
+
+    def validate_image(self, value):
+        if not value:
+            raise serializers.ValidationError('Поле image не может быть пустым!')
+        return value
+
+    def validate(self, attrs):
+        request = self.context.get('request')
+        method = getattr(request, 'method', None)
+        # PATCH: ingredients обязателен
+        if method == 'PATCH' and 'ingredients' not in attrs:
+            raise serializers.ValidationError({'ingredients': 'Поле ingredients обязательно для PATCH!'})
+        # PATCH: tags обязателен
+        if method == 'PATCH' and 'tags' not in attrs:
+            raise serializers.ValidationError({'tags': 'Поле tags обязательно для PATCH!'})
+        # Проверка tags
+        if 'tags' in attrs and not attrs['tags']:
+            raise serializers.ValidationError({'tags': 'Поле tags не может быть пустым!'})
+        # Проверка ingredients
+        if 'ingredients' in attrs and not attrs['ingredients']:
+            raise serializers.ValidationError({'ingredients': 'Поле ingredients не может быть пустым!'})
+        # Проверка image
+        if 'image' in attrs and not attrs['image']:
+            raise serializers.ValidationError({'image': 'Поле image не может быть пустым!'})
+        return attrs
 
     class Meta:
         model = Recipe
@@ -128,3 +186,15 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
 
 # Для обратной совместимости
 RecipeSerializer = RecipeReadSerializer
+
+class RecipeShortSerializer(serializers.ModelSerializer):
+    image = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Recipe
+        fields = ('id', 'name', 'image', 'cooking_time')
+
+    def get_image(self, obj):
+        if obj.image:
+            return obj.image.url
+        return ""
