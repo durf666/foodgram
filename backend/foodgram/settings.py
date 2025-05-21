@@ -27,7 +27,12 @@ SECRET_KEY = 'django-insecure-w3gdbawhx5kb#x9^86sc-2)_)$a77!=_&a^^i8ma9tbtgy4$h4
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['DJANGO_ALLOWED_HOSTS', 'localhost', '127.0.0.1']
+ALLOWED_HOSTS = [
+    'foodgram.myddns.me',
+    '62.84.121.124',
+    'localhost',
+    '127.0.0.1',
+]
 
 
 # Application definition

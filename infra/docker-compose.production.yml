@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:14-alpine
+    container_name: foodgram-db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    env_file:
+      - ../backend/.env
+    ports:
+      - "5432:5432"
+
+  backend:
+    image: durf666/foodgram_backend:latest
+    container_name: foodgram-backend
+    command: >
+      sh -c "sleep 5 && \
+             python manage.py migrate && \
+             python manage.py collectstatic --no-input && \
+             gunicorn foodgram.wsgi:application --bind 0.0.0.0:8000"
+    volumes:
+      - static_data:/app/static/
+      - media_data:/app/media/
+    env_file:
+      - ../backend/.env
+    depends_on:
+      - db
+
+  frontend:
+    image: durf666/foodgram_frontend:latest
+    container_name: foodgram-front
+    command: >
+      sh -c "cp -r /app/build/. /app/static/ && \
+             http-server /app/static -p 80"
+    volumes:
+      - static_data:/app/static/
+    depends_on:
+      - backend
+
+  nginx:
+    image: durf666/foodgram_gateway:latest
+    container_name: foodgram-proxy
+    ports:
+      - "80:80"
+    volumes:
+      - static_data:/static/
+      - media_data:/app/media/
+    depends_on:
+      - backend
+      - frontend
+
+volumes:
+  postgres_data:
+  static_data:
+  media_data:
