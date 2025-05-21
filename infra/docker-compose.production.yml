@@ -42,7 +42,7 @@ services:
     image: durf666/foodgram_gateway:latest
     container_name: foodgram-proxy
     ports:
-      - "80:80"
+      - "8081:80"
     volumes:
       - static_data:/static/
       - media_data:/app/media/
