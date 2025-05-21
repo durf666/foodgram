@@ -1,25 +1,37 @@
 # backend/recipes/management/commands/seed_foodgram_test_data.py
 
-from django.core.management.base import BaseCommand
-from django.contrib.auth import get_user_model
-from recipes.models import Tag, Ingredient, Recipe, IngredientAmount
-from django.core.files.base import ContentFile
 import base64
 import random
 
+from django.contrib.auth import get_user_model
+from django.core.files.base import ContentFile
+from django.core.management.base import BaseCommand
+from recipes.models import Ingredient, IngredientAmount, Recipe, Tag
+
 User = get_user_model()
 
+
 class Command(BaseCommand):
-    help = "Засеять базу тестовыми данными для Foodgram (Кейт style!)"
+    help = "Засеять базу тестовыми данными для Foodgram " "(Кейт style!)"
 
     def handle(self, *args, **kwargs):
         # 1. Users
         user, _ = User.objects.get_or_create(
-            username="vasya", email="vasya@example.com", first_name="Вася", last_name="Пупкин"
+            username="vasya",
+            email="vasya@example.com",
+            first_name="Вася",
+            last_name="Пупкин",
         )
-        user.set_password("12345")
+        user.set_password("testpass123")
         user.save()
-        self.stdout.write(self.style.SUCCESS(f"Пользователь {user} создан!"))
+        self.stdout.write(
+            self.style.SUCCESS(
+                (
+                    "Пользователь {} успешно создан и "
+                    "добавлен в базу данных.".format(user.username)
+                )
+            )
+        )
 
         # 2. Tags
         tags = []
@@ -28,11 +40,21 @@ class Command(BaseCommand):
             ("Обед", "lunch", "#49B64E"),
             ("Ужин", "dinner", "#8775D2"),
         ]:
-            tag, created = Tag.objects.get_or_create(slug=slug, defaults={"name": name})
+            tag, created = Tag.objects.get_or_create(
+                slug=slug,
+                defaults={"name": name, "color": color},
+            )
             if not created and tag.name != name:
                 tag.name = name
                 tag.save()
             tags.append(tag)
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"Создан тег: {tag.name} "
+                    f"(slug: {tag.slug}, "
+                    f"color: {tag.color})"
+                )
+            )
 
         # 3. Ingredients
         ingredients = []
@@ -41,8 +63,17 @@ class Command(BaseCommand):
             ("Молоко", "л"),
             ("Яйцо", "шт"),
         ]:
-            ing, _ = Ingredient.objects.get_or_create(name=name, measurement_unit=unit)
+            ing, _ = Ingredient.objects.get_or_create(
+                name=name,
+                measurement_unit=unit,
+            )
             ingredients.append(ing)
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"Создан ингредиент: {ing.name} "
+                    f"({ing.measurement_unit})"
+                )
+            )
         self.stdout.write(self.style.SUCCESS("Ингредиенты созданы!"))
 
         # 4. Recipes
@@ -50,12 +81,17 @@ class Command(BaseCommand):
             recipe, _ = Recipe.objects.get_or_create(
                 name=f"Тестовый рецепт {i}",
                 author=user,
-                text=f"Описание рецепта {i} — от Кейт!",
+                text=(
+                    f"Описание рецепта {i} — от Кейт! "
+                    "Это длинное описание, разбитое на несколько строк."
+                ),
                 cooking_time=random.randint(10, 60),
             )
             # Картинка-заглушка (1x1 px png)
             img_data = (
-                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7z7v8AAAAASUVORK5CYII="
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCA"
+                "QAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7z7v8"
+                "AAAAASUVORK5CYII="
             )
             recipe.image.save(
                 f"test{i}.png",
@@ -71,4 +107,6 @@ class Command(BaseCommand):
                 )
         self.stdout.write(self.style.SUCCESS("Тестовые рецепты созданы!"))
 
-        self.stdout.write(self.style.SUCCESS("База засеяна ламповыми тестовыми данными!"))
+        self.stdout.write(
+            self.style.SUCCESS("База засеяна ламповыми тестовыми данными!")
+        )

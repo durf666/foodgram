@@ -10,3 +10,9 @@ django-filter
 drf-extra-fields
 python-dotenv
 Pillow
+
+# Dev tools
+# pre-commit
+# black
+# isort
+# flake8
