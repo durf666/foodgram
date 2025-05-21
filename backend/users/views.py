@@ -9,14 +9,9 @@ from recipes.models import Follow
 
 from .models import User
 from .pagination import LimitPageNumberPagination
-from .serializers import (
-    SetAvatarSerializer,
-    TokenCreateSerializer,
-    UserCreateSerializer,
-    UserListSerializer,
-    UserSerializer,
-    UserWithRecipesSerializer,
-)
+from .serializers import (SetAvatarSerializer, TokenCreateSerializer,
+                          UserCreateSerializer, UserListSerializer,
+                          UserSerializer, UserWithRecipesSerializer)
 
 
 class UsersView(generics.GenericAPIView):

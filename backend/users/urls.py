@@ -1,13 +1,8 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from .views import (
-    FollowViewSet,
-    SetAvatarView,
-    UserDetailView,
-    UserMeView,
-    UsersView,
-)
+from .views import (FollowViewSet, SetAvatarView, UserDetailView, UserMeView,
+                    UsersView)
 
 router = DefaultRouter()
 router.register(r"", FollowViewSet, basename="follow")

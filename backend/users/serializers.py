@@ -1,6 +1,5 @@
-from djoser.serializers import (
-    TokenCreateSerializer as BaseTokenCreateSerializer,
-)
+from djoser.serializers import \
+    TokenCreateSerializer as BaseTokenCreateSerializer
 from djoser.serializers import UserCreateSerializer as BaseUserCreateSerializer
 from drf_extra_fields.fields import Base64ImageField
 from rest_framework import serializers
