@@ -15,13 +15,14 @@ services:
     image: durf666/foodgram_backend:latest
     container_name: foodgram-backend
     command: >
-      sh -c "sleep 5 && \
+      sh -c "sleep 15 && \
              python manage.py migrate && \
              python manage.py collectstatic --no-input && \
              gunicorn foodgram.wsgi:application --bind 0.0.0.0:8000"
     volumes:
       - static_data:/app/static/
       - media_data:/app/media/
+      - ../backend/data:/app/data/
     env_file:
       - ../backend/.env
     depends_on:
@@ -31,8 +32,7 @@ services:
     image: durf666/foodgram_frontend:latest
     container_name: foodgram-front
     command: >
-      sh -c "cp -r /app/build/. /app/static/ && \
-             http-server /app/static -p 80"
+      sh -c "npm install --legacy-peer-deps && npm run build && cp -r /app/build/static/* /app/static/"
     volumes:
       - static_data:/app/static/
     depends_on:
