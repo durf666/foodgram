@@ -1,10 +1,11 @@
 from djoser.views import TokenCreateView
-from recipes.models import Follow
 from rest_framework import generics, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from recipes.models import Follow
 
 from .models import User
 from .pagination import LimitPageNumberPagination
