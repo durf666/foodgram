@@ -121,7 +121,7 @@ class Migration(migrations.Migration):
                         blank=True, null=True, upload_to="avatars/"
                     ),
                 ),
-                ("bio", models.TextField(blank=True)),
+
                 (
                     "groups",
                     models.ManyToManyField(

@@ -137,29 +137,25 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 6,
+    "DEFAULT_FILTER_BACKENDS": [
+        "django_filters.rest_framework.DjangoFilterBackend",
+    ],
 }
 
 DJOSER = {
     "LOGIN_FIELD": "email",
     "SERIALIZERS": {
         "user_create": "users.serializers.UserCreateSerializer",
-        "user": "users.serializers.UserSerializer",
-        "current_user": "users.serializers.UserSerializer",
-        "token_create": "users.serializers.TokenCreateSerializer",
+        "user": "users.serializers.UserListSerializer",
+        "user_list": "users.serializers.UserListSerializer",
+        "current_user": "users.serializers.UserListSerializer",
+        "token_create": "users.serializers.BaseTokenCreateSerializer",
     },
     "PERMISSIONS": {
         "user_create": ["rest_framework.permissions.AllowAny"],
+        "user_list": ["rest_framework.permissions.AllowAny"],
     },
 }
-# DJOSER = {
-#     'LOGIN_FIELD': 'email',
-#     'USER_CREATE_PASSWORD_RETYPE': True,
-#     'SERIALIZERS': {
-#         'user_create': 'users.serializers.UserCreateSerializer',
-#         'user': 'users.serializers.UserSerializer',
-#         'current_user': 'users.serializers.UserSerializer',
-#     },
-# }
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/

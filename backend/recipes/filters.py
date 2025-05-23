@@ -1,7 +1,9 @@
 import django_filters
+from django.contrib.auth import get_user_model
 
 from .models import Recipe, Tag
 
+User = get_user_model()
 
 class RecipeFilter(django_filters.FilterSet):
     tags = django_filters.ModelMultipleChoiceFilter(
@@ -13,17 +15,16 @@ class RecipeFilter(django_filters.FilterSet):
         field_name="name",
         lookup_expr="icontains",
     )
-    author = django_filters.NumberFilter(field_name="author__id")
-    is_favorited = django_filters.NumberFilter(method="filter_is_favorited")
-    is_in_shopping_cart = django_filters.NumberFilter(
-        method="filter_is_in_shopping_cart"
-    )
+    author = django_filters.ModelChoiceFilter(queryset=User.objects.all())
+    is_favorited = django_filters.BooleanFilter(method="filter_is_favorited")
+    is_in_shopping_cart = django_filters.BooleanFilter(method="filter_is_in_shopping_cart")
 
     class Meta:
         model = Recipe
-        fields = ["author", "tags"]
+        fields = ["author", "tags", "is_favorited", "is_in_shopping_cart"]
 
     def filter_is_favorited(self, queryset, name, value):
+        print("[Кейт-лог] Вызван filter_is_favorited, value=", value)
         user = getattr(self.request, "user", None)
         if not user or not user.is_authenticated:
             return queryset.none()
@@ -32,6 +33,7 @@ class RecipeFilter(django_filters.FilterSet):
         return queryset
 
     def filter_is_in_shopping_cart(self, queryset, name, value):
+        print("[Кейт-лог] Вызван filter_is_in_shopping_cart, value=", value)
         user = getattr(self.request, "user", None)
         if not user or not user.is_authenticated:
             return queryset.none()

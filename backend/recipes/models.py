@@ -60,7 +60,23 @@ class ShoppingCart(models.Model):
         return f"{self.user} — {self.recipe}"
 
 
-class Favorite(models.Model):
+class UserRecipeRelation(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        verbose_name="Пользователь",
+    )
+    recipe = models.ForeignKey(
+        "Recipe",
+        on_delete=models.CASCADE,
+        verbose_name="Рецепт",
+    )
+
+    class Meta:
+        abstract = True
+
+
+class Favorite(UserRecipeRelation):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -73,37 +89,42 @@ class Favorite(models.Model):
         related_name="in_favorites",
         verbose_name="Рецепт",
     )
-
-    class Meta:
+    class Meta(UserRecipeRelation.Meta):
         verbose_name = "Избранное"
         verbose_name_plural = "Избранное"
-        unique_together = ("user", "recipe")
+        constraints = [
+            models.UniqueConstraint(fields=["user", "recipe"], name="unique_favorite")
+        ]
+        
 
     def __str__(self):
         return f"{self.user} ❤ {self.recipe}"
 
-
-class Follow(models.Model):
+class ShoppingCart(UserRecipeRelation):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name="follower",
-        verbose_name="Подписчик",
+        related_name="shopping_cart",
+        verbose_name="Пользователь",
     )
-    author = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
+    recipe = models.ForeignKey(
+        "Recipe",
         on_delete=models.CASCADE,
-        related_name="following",
-        verbose_name="Автор",
+        related_name="in_shopping_carts",
+        verbose_name="Рецепт",
     )
-
-    class Meta:
-        verbose_name = "Подписка"
-        verbose_name_plural = "Подписки"
-        unique_together = ("user", "author")
+    class Meta(UserRecipeRelation.Meta):
+        verbose_name = "Список покупок"
+        verbose_name_plural = "Списки покупок"
+        constraints = [
+            models.UniqueConstraint(fields=["user", "recipe"], name="unique_shoppingcart")
+        ]
 
     def __str__(self):
-        return f"{self.user} подписан на {self.author}"
+        return f"{self.user} — {self.recipe}"
+
+
+from django.core.exceptions import ValidationError
 
 
 class IngredientAmount(models.Model):
@@ -119,12 +140,14 @@ class IngredientAmount(models.Model):
         related_name="ingredient_amounts",
         verbose_name="Ингредиент",
     )
-    amount = models.PositiveIntegerField(verbose_name="Количество")
+    amount = models.PositiveSmallIntegerField(verbose_name="Количество")
 
     class Meta:
         verbose_name = "Количество ингредиента"
         verbose_name_plural = "Количество ингредиентов"
-        unique_together = ("recipe", "ingredient")
+        constraints = [
+            models.UniqueConstraint(fields=["recipe", "ingredient"], name="unique_ingredientamount")
+        ]
 
     def __str__(self):
         return f"{self.ingredient.name}: {self.amount} (в {self.recipe.name})"
@@ -148,7 +171,7 @@ class Recipe(models.Model):
     text = models.TextField(
         verbose_name="Описание",
     )
-    cooking_time = models.PositiveIntegerField(
+    cooking_time = models.PositiveSmallIntegerField(
         verbose_name="Время приготовления (мин)",
         validators=[MinValueValidator(1)],
     )
@@ -166,14 +189,4 @@ class Recipe(models.Model):
         return self.name
 
 
-class Subscription(models.Model):
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="recipe_subscriptions",  # ← Новый related_name
-    )
-    author = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="author_subscribers",  # ← Уникальный related_name
-    )
+
