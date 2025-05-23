@@ -76,57 +76,6 @@ class UserRecipeRelation(models.Model):
         abstract = True
 
 
-class Favorite(UserRecipeRelation):
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="favorites",
-        verbose_name="Пользователь",
-    )
-    recipe = models.ForeignKey(
-        "Recipe",
-        on_delete=models.CASCADE,
-        related_name="in_favorites",
-        verbose_name="Рецепт",
-    )
-    class Meta(UserRecipeRelation.Meta):
-        verbose_name = "Избранное"
-        verbose_name_plural = "Избранное"
-        constraints = [
-            models.UniqueConstraint(fields=["user", "recipe"], name="unique_favorite")
-        ]
-        
-
-    def __str__(self):
-        return f"{self.user} ❤ {self.recipe}"
-
-class ShoppingCart(UserRecipeRelation):
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="shopping_cart",
-        verbose_name="Пользователь",
-    )
-    recipe = models.ForeignKey(
-        "Recipe",
-        on_delete=models.CASCADE,
-        related_name="in_shopping_carts",
-        verbose_name="Рецепт",
-    )
-    class Meta(UserRecipeRelation.Meta):
-        verbose_name = "Список покупок"
-        verbose_name_plural = "Списки покупок"
-        constraints = [
-            models.UniqueConstraint(fields=["user", "recipe"], name="unique_shoppingcart")
-        ]
-
-    def __str__(self):
-        return f"{self.user} — {self.recipe}"
-
-
-from django.core.exceptions import ValidationError
-
-
 class IngredientAmount(models.Model):
     recipe = models.ForeignKey(
         "Recipe",
@@ -146,11 +95,37 @@ class IngredientAmount(models.Model):
         verbose_name = "Количество ингредиента"
         verbose_name_plural = "Количество ингредиентов"
         constraints = [
-            models.UniqueConstraint(fields=["recipe", "ingredient"], name="unique_ingredientamount")
+            models.UniqueConstraint(
+                fields=["recipe", "ingredient"],
+                name="unique_ingredientamount"
+            )
         ]
 
     def __str__(self):
         return f"{self.ingredient.name}: {self.amount} (в {self.recipe.name})"
+
+
+class Favorite(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="favorites",
+        verbose_name="Пользователь",
+    )
+    recipe = models.ForeignKey(
+        "Recipe",
+        on_delete=models.CASCADE,
+        related_name="in_favorites",
+        verbose_name="Рецепт",
+    )
+
+    class Meta:
+        verbose_name = "Избранный рецепт"
+        verbose_name_plural = "Избранные рецепты"
+        unique_together = ("user", "recipe")
+
+    def __str__(self):
+        return f"{self.user} — {self.recipe}"
 
 
 class Recipe(models.Model):
@@ -187,6 +162,3 @@ class Recipe(models.Model):
 
     def __str__(self):
         return self.name
-
-
-

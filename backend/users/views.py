@@ -1,6 +1,5 @@
 import logging
 
-from djoser.views import TokenCreateView
 from rest_framework import generics, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -22,7 +21,10 @@ class FollowViewSet(viewsets.ViewSet):
     @action(detail=True, methods=["post"])
     def subscribe(self, request, pk=None):
         from .serializers import SubscribeSerializer, SubscriptionSerializer
-        serializer = SubscribeSerializer(data={"author_id": pk}, context={"request": request})
+        serializer = SubscribeSerializer(
+            data={"author_id": pk},
+            context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
         author = User.objects.get(pk=pk)
         Follow.objects.create(user=request.user, author=author)
@@ -35,7 +37,10 @@ class FollowViewSet(viewsets.ViewSet):
     @subscribe.mapping.delete
     def unsubscribe(self, request, pk=None):
         from .serializers import UnsubscribeSerializer
-        serializer = UnsubscribeSerializer(data={"author_id": pk}, context={"request": request})
+        serializer = UnsubscribeSerializer(
+            data={"author_id": pk},
+            context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
         author = User.objects.get(pk=pk)
         follow = Follow.objects.filter(user=request.user, author=author)

@@ -2,8 +2,6 @@ from django.contrib.auth import get_user_model
 from drf_extra_fields.fields import Base64ImageField
 from rest_framework import serializers
 
-from users.serializers import UserWithRecipesSerializer
-
 from .models import Ingredient, IngredientAmount, Recipe, Tag
 
 User = get_user_model()
@@ -40,9 +38,31 @@ class IngredientAmountSerializer(serializers.ModelSerializer):
 
 
 class AuthorSerializer(serializers.ModelSerializer):
+    is_subscribed = serializers.SerializerMethodField()
+    avatar = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ("id", "email", "username", "first_name", "last_name")
+        fields = (
+            "id",
+            "email",
+            "username",
+            "first_name",
+            "last_name",
+            "is_subscribed",
+            "avatar"
+        )
+
+    def get_is_subscribed(self, obj):
+        request = self.context.get('request')
+        if request and request.user.is_authenticated:
+            return obj.following.filter(user=request.user).exists()
+        return False
+
+    def get_avatar(self, obj):
+        if obj.avatar:
+            return obj.avatar.url
+        return None
 
 
 class RecipeTagWriteSerializer(serializers.ModelSerializer):
@@ -84,39 +104,7 @@ class RecipeReadSerializer(serializers.ModelSerializer):
         many=True,
         source="ingredient_amounts",
     )
-class RecipeAuthorSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = User
-        fields = (
-            "id",
-            "email",
-            "username",
-            "first_name",
-            "last_name",
-            "avatar",
-        )
-
-
-# ... (другие сериализаторы)
-
-class RecipeReadSerializer(serializers.ModelSerializer):
-    """
-    Сериализатор для чтения рецепта:
-    возвращает полные объекты тегов и ингредиентов
-    """
-    tags = TagSerializer(many=True)
-    ingredients = IngredientAmountSerializer(
-        many=True,
-        source="ingredient_amounts",
-    )
-    author = UserWithRecipesSerializer(read_only=True)
-    image = serializers.SerializerMethodField()
-
-    def get_image(self, obj):
-        if obj.image:
-            return obj.image.url
-        return ""  # всегда строка, даже если изображения нет
-
+    author = AuthorSerializer()
     is_favorited = serializers.SerializerMethodField()
     is_in_shopping_cart = serializers.SerializerMethodField()
 
@@ -127,12 +115,37 @@ class RecipeReadSerializer(serializers.ModelSerializer):
             "tags",
             "author",
             "ingredients",
-            "is_favorited",
-            "is_in_shopping_cart",
             "name",
             "image",
             "text",
             "cooking_time",
+            "is_favorited",
+            "is_in_shopping_cart",
+        )
+
+    def get_is_favorited(self, obj):
+        user = self.context.get("request").user
+        if user.is_anonymous:
+            return False
+        return obj.in_favorites.filter(user=user).exists()
+
+    def get_is_in_shopping_cart(self, obj):
+        user = self.context.get("request").user
+        if user.is_anonymous:
+            return False
+        return obj.in_shopping_carts.filter(user=user).exists()
+
+
+class RecipeAuthorSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "email",
+            "username",
+            "first_name",
+            "last_name",
+            "avatar",
         )
 
     def get_is_favorited(self, obj):
@@ -149,14 +162,14 @@ class RecipeReadSerializer(serializers.ModelSerializer):
 
 
 class RecipeWriteSerializer(serializers.ModelSerializer):
-    """
-    Сериализатор для записи рецепта: принимает id тегов и ингредиентов
-    """
-
     tags = serializers.PrimaryKeyRelatedField(
-        queryset=Tag.objects.all(), many=True
+        queryset=Tag.objects.all(),
+        many=True,
     )
-    ingredients = RecipeIngredientWriteSerializer(many=True, write_only=True)
+    ingredients = RecipeIngredientWriteSerializer(
+        many=True,
+        write_only=True,
+    )
     image = Base64ImageField()
 
     def validate_ingredients(self, value):
@@ -253,7 +266,6 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
         ]
         IngredientAmount.objects.bulk_create(objs)
 
-
     def create(self, validated_data):
         request = self.context.get("request")
         if request and hasattr(request, "user"):
@@ -279,7 +291,6 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
         return instance
 
 
-
 class FavoriteActionSerializer(serializers.Serializer):
     def validate(self, attrs):
         user = self.context['request'].user
@@ -288,11 +299,16 @@ class FavoriteActionSerializer(serializers.Serializer):
         from recipes.models import Favorite
         if action == 'add':
             if Favorite.objects.filter(user=user, recipe=recipe).exists():
-                raise serializers.ValidationError('Рецепт уже в избранном.')
+                raise serializers.ValidationError(
+                    'Рецепт уже в избранном.'
+                )
         elif action == 'remove':
             if not Favorite.objects.filter(user=user, recipe=recipe).exists():
-                raise serializers.ValidationError('Рецепта не было в избранном.')
+                raise serializers.ValidationError(
+                    'Рецепта не было в избранном.'
+                )
         return attrs
+
 
 class ShoppingCartActionSerializer(serializers.Serializer):
     def validate(self, attrs):
@@ -302,10 +318,17 @@ class ShoppingCartActionSerializer(serializers.Serializer):
         from recipes.models import ShoppingCart
         if action == 'add':
             if ShoppingCart.objects.filter(user=user, recipe=recipe).exists():
-                raise serializers.ValidationError('Рецепт уже в списке покупок.')
+                raise serializers.ValidationError(
+                    'Рецепт уже в списке покупок.'
+                )
         elif action == 'remove':
-            if not ShoppingCart.objects.filter(user=user, recipe=recipe).exists():
-                raise serializers.ValidationError('Рецепта не было в списке покупок.')
+            if not ShoppingCart.objects.filter(
+                user=user,
+                recipe=recipe,
+            ).exists():
+                raise serializers.ValidationError(
+                    'Рецепта не было в списке покупок.'
+                )
         return attrs
 
 

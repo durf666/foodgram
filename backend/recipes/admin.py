@@ -10,6 +10,7 @@ class RecipeAdmin(admin.ModelAdmin):
         return obj.in_favorites.count()
     favorites_count.short_description = 'В избранном'
 
+
 admin.site.register(Ingredient)
 admin.site.register(Tag)
 admin.site.register(Recipe, RecipeAdmin)

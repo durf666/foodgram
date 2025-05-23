@@ -5,6 +5,7 @@ from .models import Recipe, Tag
 
 User = get_user_model()
 
+
 class RecipeFilter(django_filters.FilterSet):
     tags = django_filters.ModelMultipleChoiceFilter(
         field_name="tags__slug",
@@ -17,7 +18,9 @@ class RecipeFilter(django_filters.FilterSet):
     )
     author = django_filters.ModelChoiceFilter(queryset=User.objects.all())
     is_favorited = django_filters.BooleanFilter(method="filter_is_favorited")
-    is_in_shopping_cart = django_filters.BooleanFilter(method="filter_is_in_shopping_cart")
+    is_in_shopping_cart = django_filters.BooleanFilter(
+        method="filter_is_in_shopping_cart"
+    )
 
     class Meta:
         model = Recipe

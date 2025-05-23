@@ -1,9 +1,6 @@
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from djoser.serializers import (
-    TokenCreateSerializer as BaseTokenCreateSerializer,
-)
-from djoser.serializers import (
-    UserCreateSerializer as BaseUserCreateSerializer,
+    UserCreateSerializer as BaseUserCreateSerializer
 )
 from drf_extra_fields.fields import Base64ImageField
 from rest_framework import serializers
@@ -33,6 +30,7 @@ class SubscribeSerializer(serializers.Serializer):
 
         return value
 
+
 class UnsubscribeSerializer(serializers.Serializer):
     author_id = serializers.IntegerField()
 
@@ -51,14 +49,16 @@ class UnsubscribeSerializer(serializers.Serializer):
 
 
 # Вопрос для ревьювера:
-# 
-# Я пробовал убрать этот кастомный UserCreateSerializer, чтобы оставить только дефолтный djoser.
-# Но тогда регистрация пользователей через /api/users/ падает с ошибкой 400 ("Unable to create account."),
-# потому что поле username становится невалидным или отсутствует в сериализаторе Djoser.
-# 
-# Как правильно переписать/настроить код, чтобы регистрация работала без этого кастомного сериализатора,
+#
+# Я пробовал убрать этот кастомный UserCreateSerializer,
+# чтобы оставить только дефолтный djoser.
+# Но тогда регистрация пользователей через /api/users/
+# падает с ошибкой 400 ("Unable to create account."),
+# потому что поле username становится невалидным или
+# отсутствует в сериализаторе Djoser.
+# Как правильно переписать/настроить код, чтобы регистрация работала
+# без этого кастомного сериализатора,
 # учитывая, что у меня кастомная модель User с обязательным username?
-# 
 # Буду рад совету по более элегантному решению!
 class UserCreateSerializer(BaseUserCreateSerializer):
     username = serializers.CharField(
@@ -83,6 +83,7 @@ class SubscriptionRecipeSerializer(serializers.ModelSerializer):
         if obj.image:
             return obj.image.url
         return ""
+
 
 class SubscriptionSerializer(serializers.ModelSerializer):
     is_subscribed = serializers.SerializerMethodField()
@@ -121,7 +122,11 @@ class SubscriptionSerializer(serializers.ModelSerializer):
                     recipes = recipes[:limit]
             except (ValueError, TypeError):
                 pass
-        return SubscriptionRecipeSerializer(recipes, many=True, context={"request": request}).data
+        return SubscriptionRecipeSerializer(
+            recipes,
+            many=True,
+            context={"request": request},
+        ).data
 
     def get_recipes_count(self, obj):
         return obj.recipe_set.count()
@@ -130,6 +135,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
         if obj.avatar:
             return obj.avatar.url
         return None
+
 
 class UserWithRecipesSerializer(serializers.ModelSerializer):
     is_subscribed = serializers.SerializerMethodField()
@@ -189,13 +195,9 @@ class UserListSerializer(serializers.ModelSerializer):
         return None
 
 
-
-
 class SetAvatarSerializer(serializers.ModelSerializer):
     avatar = Base64ImageField(required=True)
 
     class Meta:
         model = User
         fields = ("avatar",)
-
-

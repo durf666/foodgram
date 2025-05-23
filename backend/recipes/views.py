@@ -1,12 +1,20 @@
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters, generics, status, viewsets
+from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.pagination import LimitOffsetPagination
-from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
+from rest_framework import status
 
 from .filters import RecipeFilter
-from .models import Favorite, Ingredient, IngredientAmount, Recipe, ShoppingCart, Tag
+from .models import (
+    Favorite,
+    Ingredient,
+    IngredientAmount,
+    Recipe,
+    ShoppingCart,
+    Tag,
+)
 from .permissions import IsAuthorOrReadOnly
 from .serializers import (
     IngredientSerializer,
@@ -21,10 +29,6 @@ class TagViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Tag.objects.all()
     serializer_class = TagSerializer
     pagination_class = None
-
-
-from rest_framework import filters as drf_filters
-from rest_framework import viewsets
 
 
 class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
@@ -58,7 +62,8 @@ class RecipeViewSet(viewsets.ModelViewSet):
             else:
                 queryset = queryset.none()
 
-        is_in_shopping_cart = self.request.query_params.get('is_in_shopping_cart')
+        is_in_shopping_cart = self.request.query_params.get(
+            'is_in_shopping_cart')
         if is_in_shopping_cart in ('1', 'true', 'True'):
             if user.is_authenticated:
                 queryset = queryset.filter(in_shopping_carts__user=user)
@@ -75,16 +80,25 @@ class RecipeViewSet(viewsets.ModelViewSet):
             serializer.instance, context={'request': request}
         )
         headers = self.get_success_headers(serializer.data)
-        return Response(read_serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+        return Response(
+            read_serializer.data,
+            status=status.HTTP_201_CREATED,
+            headers=headers,
+        )
 
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop('partial', False)
         instance = self.get_object()
-        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer = self.get_serializer(
+            instance,
+            data=request.data,
+            partial=partial,
+        )
         serializer.is_valid(raise_exception=True)
         self.perform_update(serializer)
         read_serializer = RecipeReadSerializer(
-            serializer.instance, context={'request': request}
+            serializer.instance,
+            context={'request': request},
         )
         return Response(read_serializer.data, status=status.HTTP_200_OK)
 
@@ -93,8 +107,6 @@ class RecipeViewSet(viewsets.ModelViewSet):
         recipe = self.get_object()
         short_link = f"https://foodgram.example.org/s/{recipe.id}"
         return Response({"short-link": short_link}, status=status.HTTP_200_OK)
-
-
 
     def get_serializer_class(self):
         if self.action in ("list", "retrieve"):

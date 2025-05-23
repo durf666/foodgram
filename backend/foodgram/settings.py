@@ -149,7 +149,6 @@ DJOSER = {
         "user": "users.serializers.UserListSerializer",
         "user_list": "users.serializers.UserListSerializer",
         "current_user": "users.serializers.UserListSerializer",
-        "token_create": "users.serializers.BaseTokenCreateSerializer",
     },
     "PERMISSIONS": {
         "user_create": ["rest_framework.permissions.AllowAny"],

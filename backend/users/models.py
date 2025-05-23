@@ -5,6 +5,7 @@ from django.db import models
 # Менеджер пользователей необходим для поддержки кастомной модели User,
 # где логин происходит по email (USERNAME_FIELD = "email").
 
+
 class UserManager(BaseUserManager):
     use_in_migrations = True
 
@@ -43,8 +44,12 @@ class UserManager(BaseUserManager):
 
 class User(AbstractUser):
     email = models.EmailField(unique=True)
-    first_name = models.CharField(max_length=150, blank=False, null=False, verbose_name="Имя")
-    last_name = models.CharField(max_length=150, blank=False, null=False, verbose_name="Фамилия")
+    first_name = models.CharField(
+        max_length=150, blank=False, null=False, verbose_name="Имя"
+    )
+    last_name = models.CharField(
+        max_length=150, blank=False, null=False, verbose_name="Фамилия"
+    )
     avatar = models.ImageField(upload_to="avatars/", blank=True, null=True)
 
     USERNAME_FIELD = "email"
@@ -79,7 +84,10 @@ class Follow(models.Model):
         verbose_name = "Подписка"
         verbose_name_plural = "Подписки"
         constraints = [
-            models.UniqueConstraint(fields=["user", "author"], name="unique_follow")
+            models.UniqueConstraint(
+                fields=["user", "author"],
+                name="unique_follow"
+            )
         ]
 
     def clean(self):
