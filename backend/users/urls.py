@@ -1,6 +1,5 @@
-from django.urls import path
-
-from .views import FollowViewSet, SetAvatarView, UserDetailView
+from django.urls import path, include
+from .views import FollowViewSet, me_view
 
 follow = FollowViewSet.as_view({
     'post': 'subscribe',
@@ -9,10 +8,17 @@ follow = FollowViewSet.as_view({
 subscriptions = FollowViewSet.as_view({
     'get': 'subscriptions',
 })
+avatar = FollowViewSet.as_view({
+    'put': 'avatar',
+    'delete': 'avatar',
+})
 
 urlpatterns = [
-    path("me/avatar/", SetAvatarView.as_view(), name="set-avatar"),
-    path("<int:id>/", UserDetailView.as_view(), name="user-detail"),
-    path("<int:pk>/subscribe/", follow, name="user-subscribe"),
-    path("subscriptions/", subscriptions, name="user-subscriptions"),
+    # Кастомные пути для пользователей (djoser уже подключен в корневом urls.py)
+    path('me/', me_view, name='user-me'),  # Кастомная ручка для /me/
+    path('subscriptions/', subscriptions, name='user-subscriptions'),
+    path('me/avatar/', avatar, name='user-avatar'),  # Путь для аватара
+    path('<int:pk>/subscribe/', follow, name='user-subscribe'),
+    # Путь для профиля пользователя обрабатывается djoser
+    # и настраивается в settings.py в DJOSER['SERIALIZERS'] и DJOSER['PERMISSIONS']
 ]

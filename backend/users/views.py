@@ -1,7 +1,7 @@
 import logging
 
 from rest_framework import generics, status, viewsets
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -13,6 +13,22 @@ from .pagination import LimitPageNumberPagination
 from .serializers import SetAvatarSerializer, UserListSerializer, SubscribeSerializer, SubscriptionSerializer, UnsubscribeSerializer
 
 logger = logging.getLogger(__name__)
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def me_view(request):
+    """
+    Кастомная вьюха для /api/users/me/ для неавторизованных пользователей
+    """
+    if not request.user.is_authenticated:
+        return Response(
+            {"detail": "Authentication credentials were not provided."},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+    # Если пользователь авторизован, возвращаем его данные
+    serializer = UserListSerializer(request.user, context={'request': request})
+    return Response(serializer.data)
 
 
 class FollowViewSet(viewsets.ViewSet):
@@ -50,7 +66,6 @@ class FollowViewSet(viewsets.ViewSet):
         user = request.user
         follows = Follow.objects.filter(user=user).select_related("author")
         authors = [f.author for f in follows]
-        from .serializers import SubscriptionSerializer
 
         paginator = LimitPageNumberPagination()
         page = paginator.paginate_queryset(authors, request)
@@ -58,28 +73,21 @@ class FollowViewSet(viewsets.ViewSet):
             page, many=True, context={"request": request}
         )
         return paginator.get_paginated_response(serializer.data)
-
-
-class SetAvatarView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def put(self, request):
-        serializer = SetAvatarSerializer(request.user, data=request.data)
-        if serializer.is_valid():
+    
+    @action(detail=False, methods=["put", "delete"], url_path="avatar")
+    def avatar(self, request):
+        if request.method == "PUT":
+            serializer = SetAvatarSerializer(request.user, data=request.data)
+            serializer.is_valid(raise_exception=True)
             serializer.save()
             user = request.user
             avatar_url = user.avatar.url if user.avatar else None
             return Response({"avatar": avatar_url}, status=status.HTTP_200_OK)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    def delete(self, request):
-        user = request.user
-        user.avatar.delete(save=True)
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        elif request.method == "DELETE":
+            user = request.user
+            user.avatar.delete(save=True)
+            return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class UserDetailView(generics.RetrieveAPIView):
-    queryset = User.objects.all()
-    serializer_class = UserListSerializer
-    lookup_field = "id"
-    permission_classes = [AllowAny]
+# UserDetailView удалён, так как djoser уже предоставляет эту функциональность
+# Настройки для djoser находятся в settings.py в DJOSER['SERIALIZERS'] и DJOSER['PERMISSIONS']

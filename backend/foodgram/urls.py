@@ -20,9 +20,12 @@ from django.urls import include, path
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # Кастомные пути для пользователей (должны быть перед djoser.urls)
     path("api/users/", include("users.urls")),
-    path("api/", include("djoser.urls")),
+    # Djoser для регистрации и базовых операций с пользователями
     path("api/", include("djoser.urls.jwt")),
     path("api/auth/", include("djoser.urls.authtoken")),
+    path("api/", include("djoser.urls")),  # Должен быть после кастомных путей
+    # Остальные пути
     path("api/", include("recipes.urls")),
 ]

@@ -174,7 +174,9 @@ class UserListSerializer(serializers.ModelSerializer):
 
     def get_is_subscribed(self, obj):
         user = self.context['request'].user
-        return user.follower.filter(author=obj).exists() if user.is_authenticated else False
+        if not user.is_authenticated:
+            return False
+        return user.follower.filter(author=obj).exists()
 
     def get_avatar(self, obj):
         return obj.avatar.url if obj.avatar else None
