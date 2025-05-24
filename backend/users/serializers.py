@@ -25,27 +25,37 @@ class SubscribeSerializer(serializers.Serializer):
         if author == user:
             raise serializers.ValidationError("Нельзя подписаться на себя.")
 
-        if Follow.objects.filter(user=user, author=author).exists():
-            raise serializers.ValidationError("Уже подписан.")
-
         return value
+
+    def create(self, validated_data):
+        from django.db import IntegrityError
+        request = self.context['request']
+        author_id = validated_data['author_id']
+        author = User.objects.get(pk=author_id)
+        try:
+            return Follow.objects.create(user=request.user, author=author)
+        except IntegrityError:
+            raise serializers.ValidationError("Вы уже подписаны на этого автора!")
 
 
 class UnsubscribeSerializer(serializers.Serializer):
     author_id = serializers.IntegerField()
 
     def validate_author_id(self, value):
-        user = self.context['request'].user
+        from rest_framework.exceptions import NotFound
+        request = self.context["request"]
         try:
             author = User.objects.get(pk=value)
         except User.DoesNotExist:
             raise NotFound("Автор не найден.")
-
-        follow = Follow.objects.filter(user=user, author=author)
-        if not follow.exists():
-            raise serializers.ValidationError("Вы не были подписаны.")
-
+        if not Follow.objects.filter(user=request.user, author=author).exists():
+            raise serializers.ValidationError("Вы не подписаны на этого автора!")
         return value
+
+    def delete(self):
+        request = self.context['request']
+        author_id = self.validated_data['author_id']
+        Follow.objects.filter(user=request.user, author_id=author_id).delete()
 
 
 class UserCreateSerializer(BaseUserCreateSerializer):

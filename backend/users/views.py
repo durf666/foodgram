@@ -8,9 +8,9 @@ from rest_framework.views import APIView
 
 from users.models import Follow
 
-from .models import User
+from .models import User, Follow
 from .pagination import LimitPageNumberPagination
-from .serializers import SetAvatarSerializer, UserListSerializer
+from .serializers import SetAvatarSerializer, UserListSerializer, SubscribeSerializer, SubscriptionSerializer, UnsubscribeSerializer
 
 logger = logging.getLogger(__name__)
 
@@ -20,31 +20,26 @@ class FollowViewSet(viewsets.ViewSet):
 
     @action(detail=True, methods=["post"])
     def subscribe(self, request, pk=None):
-        from .serializers import SubscribeSerializer, SubscriptionSerializer
         serializer = SubscribeSerializer(
             data={"author_id": pk},
             context={"request": request}
         )
         serializer.is_valid(raise_exception=True)
-        author = User.objects.get(pk=pk)
-        Follow.objects.create(user=request.user, author=author)
+        follow = serializer.save()
         out_serializer = SubscriptionSerializer(
-            author,
+            follow.author,
             context={"request": request},
         )
         return Response(out_serializer.data, status=status.HTTP_201_CREATED)
 
     @subscribe.mapping.delete
     def unsubscribe(self, request, pk=None):
-        from .serializers import UnsubscribeSerializer
         serializer = UnsubscribeSerializer(
             data={"author_id": pk},
             context={"request": request}
         )
         serializer.is_valid(raise_exception=True)
-        author = User.objects.get(pk=pk)
-        follow = Follow.objects.filter(user=request.user, author=author)
-        follow.delete()
+        serializer.delete()
         return Response(
             {"success": "Подписка удалена."},
             status=status.HTTP_204_NO_CONTENT,
