@@ -48,24 +48,12 @@ class UnsubscribeSerializer(serializers.Serializer):
         return value
 
 
-# Вопрос для ревьювера:
-#
-# Я пробовал убрать этот кастомный UserCreateSerializer,
-# чтобы оставить только дефолтный djoser.
-# Но тогда регистрация пользователей через /api/users/
-# падает с ошибкой 400 ("Unable to create account."),
-# потому что поле username становится невалидным или
-# отсутствует в сериализаторе Djoser.
-# Как правильно переписать/настроить код, чтобы регистрация работала
-# без этого кастомного сериализатора,
-# учитывая, что у меня кастомная модель User с обязательным username?
-# Буду рад совету по более элегантному решению!
 class UserCreateSerializer(BaseUserCreateSerializer):
     username = serializers.CharField(
         required=True,
         allow_blank=False,
         max_length=150,
-        validators=[UnicodeUsernameValidator()],
+        validators=[UnicodeUsernameValidator()]
     )
 
     class Meta(BaseUserCreateSerializer.Meta):
@@ -171,28 +159,15 @@ class UserListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = (
-            "id",
-            "username",
-            "first_name",
-            "last_name",
-            "email",
-            "is_subscribed",
-            "avatar",
-        )
+        fields = ('id', 'username', 'email', 'first_name', 
+                 'last_name', 'is_subscribed', 'avatar')
 
     def get_is_subscribed(self, obj):
-        user = self.context["request"].user
-        print("[Кейт-отладка] UserListSerializer реально используется Djoser!")
-
-        if user.is_anonymous:
-            return False
-        return user.follower.filter(author=obj).exists()
+        user = self.context['request'].user
+        return user.follower.filter(author=obj).exists() if user.is_authenticated else False
 
     def get_avatar(self, obj):
-        if obj.avatar:
-            return obj.avatar.url
-        return None
+        return obj.avatar.url if obj.avatar else None
 
 
 class SetAvatarSerializer(serializers.ModelSerializer):
