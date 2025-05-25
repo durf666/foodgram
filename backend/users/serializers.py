@@ -1,10 +1,12 @@
 from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.db import IntegrityError
 from djoser.serializers import UserCreateSerializer as BaseUserCreateSerializer
 from drf_extra_fields.fields import Base64ImageField
-from recipes.models import Recipe
 from rest_framework import serializers
 from rest_framework.exceptions import NotFound
-from users.models import Follow
+
+from recipes.models import Recipe
+from users.models import Follow, User
 
 from .models import User
 
@@ -25,7 +27,6 @@ class SubscribeSerializer(serializers.Serializer):
         return value
 
     def create(self, validated_data):
-        from django.db import IntegrityError
         request = self.context['request']
         author_id = validated_data['author_id']
         author = User.objects.get(pk=author_id)
@@ -41,7 +42,6 @@ class UnsubscribeSerializer(serializers.Serializer):
     author_id = serializers.IntegerField()
 
     def validate_author_id(self, value):
-        from rest_framework.exceptions import NotFound
         request = self.context["request"]
         try:
             author = User.objects.get(pk=value)
