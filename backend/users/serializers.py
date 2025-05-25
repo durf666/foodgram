@@ -35,7 +35,9 @@ class SubscribeSerializer(serializers.Serializer):
         try:
             return Follow.objects.create(user=request.user, author=author)
         except IntegrityError:
-            raise serializers.ValidationError("Вы уже подписаны на этого автора!")
+            raise serializers.ValidationError(
+                "Вы уже подписаны на этого автора!"
+            )
 
 
 class UnsubscribeSerializer(serializers.Serializer):
@@ -48,8 +50,13 @@ class UnsubscribeSerializer(serializers.Serializer):
             author = User.objects.get(pk=value)
         except User.DoesNotExist:
             raise NotFound("Автор не найден.")
-        if not Follow.objects.filter(user=request.user, author=author).exists():
-            raise serializers.ValidationError("Вы не подписаны на этого автора!")
+        if not Follow.objects.filter(
+                user=request.user,
+                author=author
+        ).exists():
+            raise serializers.ValidationError(
+                "Вы не подписаны на этого автора!"
+            )
         return value
 
     def delete(self):
@@ -169,8 +176,15 @@ class UserListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ('id', 'username', 'email', 'first_name', 
-                 'last_name', 'is_subscribed', 'avatar')
+        fields = (
+            'id',
+            'username',
+            'email',
+            'first_name',
+            'last_name',
+            'is_subscribed',
+            'avatar'
+        )
 
     def get_is_subscribed(self, obj):
         user = self.context['request'].user

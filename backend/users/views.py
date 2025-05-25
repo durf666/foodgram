@@ -1,16 +1,19 @@
 import logging
 
-from rest_framework import generics, status, viewsets
+from rest_framework import status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
-from users.models import Follow
-
-from .models import User, Follow
+from .models import Follow
 from .pagination import LimitPageNumberPagination
-from .serializers import SetAvatarSerializer, UserListSerializer, SubscribeSerializer, SubscriptionSerializer, UnsubscribeSerializer
+from .serializers import (
+    SetAvatarSerializer,
+    UserListSerializer,
+    SubscribeSerializer,
+    SubscriptionSerializer,
+    UnsubscribeSerializer,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +76,7 @@ class FollowViewSet(viewsets.ViewSet):
             page, many=True, context={"request": request}
         )
         return paginator.get_paginated_response(serializer.data)
-    
+
     @action(detail=False, methods=["put", "delete"], url_path="avatar")
     def avatar(self, request):
         if request.method == "PUT":
@@ -87,7 +90,3 @@ class FollowViewSet(viewsets.ViewSet):
             user = request.user
             user.avatar.delete(save=True)
             return Response(status=status.HTTP_204_NO_CONTENT)
-
-
-# UserDetailView удалён, так как djoser уже предоставляет эту функциональность
-# Настройки для djoser находятся в settings.py в DJOSER['SERIALIZERS'] и DJOSER['PERMISSIONS']

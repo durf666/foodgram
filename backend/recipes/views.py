@@ -1,3 +1,4 @@
+from django.http import HttpResponse
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -6,7 +7,7 @@ from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework import status
 
-from .filters import RecipeFilter
+from .filters import IngredientSearchFilter, RecipeFilter
 from .models import (
     Favorite,
     Ingredient,
@@ -17,10 +18,12 @@ from .models import (
 )
 from .permissions import IsAuthorOrReadOnly
 from .serializers import (
+    FavoriteActionSerializer,
     IngredientSerializer,
     RecipeReadSerializer,
     RecipeShortSerializer,
     RecipeWriteSerializer,
+    ShoppingCartActionSerializer,
     TagSerializer,
 )
 
@@ -35,13 +38,8 @@ class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Ingredient.objects.all()
     serializer_class = IngredientSerializer
     pagination_class = None
-
-    def get_queryset(self):
-        queryset = Ingredient.objects.all()
-        name = self.request.query_params.get("name")
-        if name:
-            queryset = queryset.filter(name__startswith=name)
-        return queryset
+    filter_backends = [IngredientSearchFilter]
+    # Фильтрация через кастомный IngredientSearchFilter
 
 
 class RecipeViewSet(viewsets.ModelViewSet):
@@ -55,6 +53,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
         queryset = super().get_queryset()
         user = self.request.user
 
+        # Проверяем параметр is_favorited
         is_favorited = self.request.query_params.get('is_favorited')
         if is_favorited in ('1', 'true', 'True'):
             if user.is_authenticated:
@@ -62,8 +61,10 @@ class RecipeViewSet(viewsets.ModelViewSet):
             else:
                 queryset = queryset.none()
 
+        # Проверяем параметр is_in_shopping_cart
         is_in_shopping_cart = self.request.query_params.get(
-            'is_in_shopping_cart')
+            'is_in_shopping_cart'
+        )
         if is_in_shopping_cart in ('1', 'true', 'True'):
             if user.is_authenticated:
                 queryset = queryset.filter(in_shopping_carts__user=user)
@@ -105,7 +106,13 @@ class RecipeViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["get"], url_path="get-link")
     def get_short_link(self, request, pk=None):
         recipe = self.get_object()
-        short_link = f"https://foodgram.example.org/s/{recipe.id}"
+        # Используем build_absolute_uri для генерации абсолютного URL
+        base_url = request.build_absolute_uri('/')
+        base_url = base_url.rstrip('/')
+        short_link = (
+            f"{base_url}/"
+            f"recipes/{recipe.id}/"
+        )
         return Response({"short-link": short_link}, status=status.HTTP_200_OK)
 
     def get_serializer_class(self):
@@ -113,15 +120,16 @@ class RecipeViewSet(viewsets.ModelViewSet):
             return RecipeReadSerializer
         return RecipeWriteSerializer
 
-    @action(
-        detail=True,
-        methods=["post"],
-        permission_classes=[IsAuthenticatedOrReadOnly],
-    )
-    def favorite(self, request, pk=None):
+    def _add_to_collection(
+            self,
+            request,
+            pk,
+            model_class,
+            serializer_class,
+            success_message
+    ):
         recipe = self.get_object()
-        from .serializers import FavoriteActionSerializer
-        serializer = FavoriteActionSerializer(
+        serializer = serializer_class(
             data={},
             context={
                 'request': request,
@@ -130,7 +138,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
             }
         )
         serializer.is_valid(raise_exception=True)
-        Favorite.objects.create(user=request.user, recipe=recipe)
+        model_class.objects.create(user=request.user, recipe=recipe)
         recipe_serializer = RecipeShortSerializer(
             recipe,
             context={"request": request},
@@ -140,11 +148,16 @@ class RecipeViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED,
         )
 
-    @favorite.mapping.delete
-    def remove_from_favorite(self, request, pk=None):
+    def _remove_from_collection(
+            self,
+            request,
+            pk,
+            model_class,
+            serializer_class,
+            success_message
+    ):
         recipe = self.get_object()
-        from .serializers import FavoriteActionSerializer
-        serializer = FavoriteActionSerializer(
+        serializer = serializer_class(
             data={},
             context={
                 'request': request,
@@ -153,10 +166,34 @@ class RecipeViewSet(viewsets.ModelViewSet):
             }
         )
         serializer.is_valid(raise_exception=True)
-        Favorite.objects.filter(user=request.user, recipe=recipe).delete()
+        model_class.objects.filter(user=request.user, recipe=recipe).delete()
         return Response(
-            {"success": "Рецепт удалён из избранного."},
+            {"success": success_message},
             status=status.HTTP_204_NO_CONTENT,
+        )
+
+    @action(
+        detail=True,
+        methods=["post"],
+        permission_classes=[IsAuthenticatedOrReadOnly],
+    )
+    def favorite(self, request, pk=None):
+        return self._add_to_collection(
+            request,
+            pk,
+            Favorite,
+            FavoriteActionSerializer,
+            "Рецепт добавлен в избранное."
+        )
+
+    @favorite.mapping.delete
+    def remove_from_favorite(self, request, pk=None):
+        return self._remove_from_collection(
+            request,
+            pk,
+            Favorite,
+            FavoriteActionSerializer,
+            "Рецепт удалён из избранного."
         )
 
     @action(
@@ -165,44 +202,22 @@ class RecipeViewSet(viewsets.ModelViewSet):
         permission_classes=[IsAuthenticatedOrReadOnly],
     )
     def shopping_cart(self, request, pk=None):
-        recipe = self.get_object()
-        from .serializers import ShoppingCartActionSerializer
-        serializer = ShoppingCartActionSerializer(
-            data={},
-            context={
-                'request': request,
-                'recipe': recipe,
-                'action': 'add',
-            }
-        )
-        serializer.is_valid(raise_exception=True)
-        ShoppingCart.objects.create(user=request.user, recipe=recipe)
-        recipe_serializer = RecipeShortSerializer(
-            recipe,
-            context={"request": request},
-        )
-        return Response(
-            recipe_serializer.data,
-            status=status.HTTP_201_CREATED,
+        return self._add_to_collection(
+            request,
+            pk,
+            ShoppingCart,
+            ShoppingCartActionSerializer,
+            "Рецепт добавлен в список покупок."
         )
 
     @shopping_cart.mapping.delete
     def remove_from_shopping_cart(self, request, pk=None):
-        recipe = self.get_object()
-        from .serializers import ShoppingCartActionSerializer
-        serializer = ShoppingCartActionSerializer(
-            data={},
-            context={
-                'request': request,
-                'recipe': recipe,
-                'action': 'remove',
-            }
-        )
-        serializer.is_valid(raise_exception=True)
-        ShoppingCart.objects.filter(user=request.user, recipe=recipe).delete()
-        return Response(
-            {"success": "Рецепт удалён из списка покупок."},
-            status=status.HTTP_204_NO_CONTENT,
+        return self._remove_from_collection(
+            request,
+            pk,
+            ShoppingCart,
+            ShoppingCartActionSerializer,
+            "Рецепт удалён из списка покупок."
         )
 
     @action(
@@ -211,30 +226,31 @@ class RecipeViewSet(viewsets.ModelViewSet):
         permission_classes=[IsAuthenticatedOrReadOnly],
     )
     def download_shopping_cart(self, request):
+        from django.db.models import Sum
         user = request.user
         ingredients = IngredientAmount.objects.filter(
             recipe__in=ShoppingCart.objects.filter(user=user).values_list(
                 "recipe", flat=True
             )
-        ).select_related("ingredient")
-        shopping_dict = {}
-        for item in ingredients:
-            name = item.ingredient.name
-            unit = item.ingredient.measurement_unit
-            key = (name, unit)
-            shopping_dict[key] = shopping_dict.get(key, 0) + item.amount
+        ).values(
+            'ingredient__name',
+            'ingredient__measurement_unit'
+        ).annotate(
+            total_amount=Sum('amount')
+        ).order_by('ingredient__name')
         lines = [
-            f"{name} ({unit}) — {amount}"
-            for (name, unit), amount in shopping_dict.items()
+            f"{item['ingredient__name']} "
+            f"({item['ingredient__measurement_unit']}) — "
+            f"{item['total_amount']}"
+            for item in ingredients
         ]
         content = "\n".join(lines)
-        from django.http import HttpResponse
-
         response = HttpResponse(
             content,
             content_type="text/plain",
         )
         response["Content-Disposition"] = (
-            'attachment; filename="shopping_cart.txt"'
+            'attachment; '
+            'filename="shopping_cart.txt"'
         )
         return response

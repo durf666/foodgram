@@ -19,7 +19,7 @@ class UserShortSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "email",
-            "username", 
+            "username",
             "first_name",
             "last_name",
             "is_subscribed",
@@ -177,7 +177,6 @@ class UserShortSerializer(serializers.ModelSerializer):
             "last_name",
             "avatar",
         )
-
 
 
 class RecipeWriteSerializer(serializers.ModelSerializer):
