@@ -6,8 +6,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import NotFound
 
 from recipes.models import Recipe
-
-from .models import User
+from .models import Follow, User
 
 
 class SubscribeSerializer(serializers.Serializer):
