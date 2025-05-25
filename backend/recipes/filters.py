@@ -17,9 +17,13 @@ class RecipeFilter(django_filters.FilterSet):
         lookup_expr="icontains",
     )
     author = django_filters.ModelChoiceFilter(queryset=User.objects.all())
-    is_favorited = django_filters.BooleanFilter(method="filter_is_favorited")
+    is_favorited = django_filters.BooleanFilter(
+        method='filter_is_favorited',
+        label='В избранном'
+    )
     is_in_shopping_cart = django_filters.BooleanFilter(
-        method="filter_is_in_shopping_cart"
+        method='filter_is_in_shopping_cart',
+        label='В корзине'
     )
 
     class Meta:
@@ -27,19 +31,17 @@ class RecipeFilter(django_filters.FilterSet):
         fields = ["author", "tags", "is_favorited", "is_in_shopping_cart"]
 
     def filter_is_favorited(self, queryset, name, value):
-        print("[Кейт-лог] Вызван filter_is_favorited, value=", value)
         user = getattr(self.request, "user", None)
         if not user or not user.is_authenticated:
             return queryset.none()
-        if str(value) in ["1", "true", "True", "yes"]:
+        if value:
             return queryset.filter(in_favorites__user=user)
         return queryset
 
     def filter_is_in_shopping_cart(self, queryset, name, value):
-        print("[Кейт-лог] Вызван filter_is_in_shopping_cart, value=", value)
         user = getattr(self.request, "user", None)
         if not user or not user.is_authenticated:
             return queryset.none()
-        if str(value) in ["1", "true", "True", "yes"]:
+        if value:
             return queryset.filter(in_shopping_carts__user=user)
         return queryset
