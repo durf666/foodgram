@@ -60,6 +60,12 @@ class UserRecipeRelation(models.Model):
 
 
 class ShoppingCart(UserRecipeRelation):
+    recipe = models.ForeignKey(
+        "Recipe",
+        on_delete=models.CASCADE,
+        related_name="in_shopping_carts",
+        verbose_name="Рецепт",
+    )
     class Meta(UserRecipeRelation.Meta):
         verbose_name = "Список покупок"
         verbose_name_plural = "Списки покупок"
