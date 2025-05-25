@@ -1,4 +1,5 @@
 from django.urls import path
+
 from .views import FollowViewSet, me_view
 
 follow = FollowViewSet.as_view({

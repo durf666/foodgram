@@ -1,12 +1,9 @@
 from django.contrib.auth.validators import UnicodeUsernameValidator
-from djoser.serializers import (
-    UserCreateSerializer as BaseUserCreateSerializer
-)
+from djoser.serializers import UserCreateSerializer as BaseUserCreateSerializer
 from drf_extra_fields.fields import Base64ImageField
+from recipes.models import Recipe
 from rest_framework import serializers
 from rest_framework.exceptions import NotFound
-
-from recipes.models import Recipe
 from users.models import Follow
 
 from .models import User

@@ -7,13 +7,9 @@ from rest_framework.response import Response
 
 from .models import Follow
 from .pagination import LimitPageNumberPagination
-from .serializers import (
-    SetAvatarSerializer,
-    UserListSerializer,
-    SubscribeSerializer,
-    SubscriptionSerializer,
-    UnsubscribeSerializer,
-)
+from .serializers import (SetAvatarSerializer, SubscribeSerializer,
+                          SubscriptionSerializer, UnsubscribeSerializer,
+                          UserListSerializer)
 
 logger = logging.getLogger(__name__)
 
