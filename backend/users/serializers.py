@@ -6,7 +6,6 @@ from rest_framework import serializers
 from rest_framework.exceptions import NotFound
 
 from recipes.models import Recipe
-from users.models import Follow, User
 
 from .models import User
 
