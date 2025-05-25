@@ -81,10 +81,21 @@ class ShoppingCart(UserRecipeRelation):
 
 
 class Favorite(UserRecipeRelation):
+    recipe = models.ForeignKey(
+        "Recipe",
+        on_delete=models.CASCADE,
+        related_name="in_favorites",
+        verbose_name="Рецепт",
+    )
     class Meta(UserRecipeRelation.Meta):
         verbose_name = "Избранный рецепт"
         verbose_name_plural = "Избранные рецепты"
-        unique_together = ("user", "recipe")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "recipe"],
+                name="unique_favorite"
+            )
+        ]
 
     def __str__(self):
         return f"{self.user} — {self.recipe}"
@@ -103,7 +114,10 @@ class IngredientAmount(models.Model):
         related_name="ingredient_amounts",
         verbose_name="Ингредиент",
     )
-    amount = models.PositiveSmallIntegerField(verbose_name="Количество")
+    amount = models.PositiveSmallIntegerField(
+    verbose_name="Количество",
+    validators=[MinValueValidator(1)]
+)
 
     class Meta:
         verbose_name = "Количество ингредиента"
@@ -119,27 +133,6 @@ class IngredientAmount(models.Model):
         return f"{self.ingredient.name}: {self.amount} (в {self.recipe.name})"
 
 
-class Favorite(models.Model):
-    user = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name="favorites",
-        verbose_name="Пользователь",
-    )
-    recipe = models.ForeignKey(
-        "Recipe",
-        on_delete=models.CASCADE,
-        related_name="in_favorites",
-        verbose_name="Рецепт",
-    )
-
-    class Meta:
-        verbose_name = "Избранный рецепт"
-        verbose_name_plural = "Избранные рецепты"
-        unique_together = ("user", "recipe")
-
-    def __str__(self):
-        return f"{self.user} — {self.recipe}"
 
 
 class Recipe(models.Model):
