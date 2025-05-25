@@ -7,6 +7,32 @@ from .models import Ingredient, IngredientAmount, Recipe, Tag
 User = get_user_model()
 
 
+class UserShortSerializer(serializers.ModelSerializer):
+    """
+    Сериализатор пользователя для поля 'author' в рецепте.
+    Используется только для отображения краткой информации об авторе рецепта.
+    """
+    is_subscribed = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "email",
+            "username", 
+            "first_name",
+            "last_name",
+            "is_subscribed",
+            "avatar",
+        )
+
+    def get_is_subscribed(self, obj):
+        request = self.context.get('request')
+        if not request or request.user.is_anonymous:
+            return False
+        return obj.following.filter(user=request.user).exists()
+
+
 class TagSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tag
@@ -104,7 +130,7 @@ class RecipeReadSerializer(serializers.ModelSerializer):
         many=True,
         source="ingredient_amounts",
     )
-    author = AuthorSerializer()
+    author = UserShortSerializer()
     is_favorited = serializers.SerializerMethodField()
     is_in_shopping_cart = serializers.SerializerMethodField()
 
@@ -136,7 +162,11 @@ class RecipeReadSerializer(serializers.ModelSerializer):
         return obj.in_shopping_carts.filter(user=user).exists()
 
 
-class RecipeAuthorSerializer(serializers.ModelSerializer):
+class UserShortSerializer(serializers.ModelSerializer):
+    """
+    Сериализатор пользователя для поля 'author' в рецепте.
+    Используется только для отображения краткой информации об авторе рецепта.
+    """
     class Meta:
         model = User
         fields = (
@@ -148,17 +178,6 @@ class RecipeAuthorSerializer(serializers.ModelSerializer):
             "avatar",
         )
 
-    def get_is_favorited(self, obj):
-        user = self.context["request"].user
-        if user.is_anonymous:
-            return False
-        return obj.in_favorites.filter(user=user).exists()
-
-    def get_is_in_shopping_cart(self, obj):
-        user = self.context["request"].user
-        if user.is_anonymous:
-            return False
-        return obj.in_shopping_carts.filter(user=user).exists()
 
 
 class RecipeWriteSerializer(serializers.ModelSerializer):
