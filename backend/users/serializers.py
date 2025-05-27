@@ -5,7 +5,6 @@ from rest_framework.exceptions import NotFound
 
 from recipes.models import Recipe
 from .models import Follow, User
-
 class SubscriptionSerializer(serializers.ModelSerializer):
     is_subscribed = serializers.SerializerMethodField()
     recipes = serializers.SerializerMethodField()
