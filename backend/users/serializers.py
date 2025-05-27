@@ -1,10 +1,12 @@
 from django.db import IntegrityError
 from drf_extra_fields.fields import Base64ImageField
+from recipes.models import Recipe
 from rest_framework import serializers
 from rest_framework.exceptions import NotFound
 
-from recipes.models import Recipe
 from .models import Follow, User
+
+
 class SubscriptionSerializer(serializers.ModelSerializer):
     is_subscribed = serializers.SerializerMethodField()
     recipes = serializers.SerializerMethodField()
