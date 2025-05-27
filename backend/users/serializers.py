@@ -1,88 +1,10 @@
-from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.db import IntegrityError
-from djoser.serializers import UserCreateSerializer as BaseUserCreateSerializer
 from drf_extra_fields.fields import Base64ImageField
 from rest_framework import serializers
 from rest_framework.exceptions import NotFound
 
 from recipes.models import Recipe
 from .models import Follow, User
-
-
-class SubscribeSerializer(serializers.Serializer):
-    author_id = serializers.IntegerField()
-
-    def validate_author_id(self, value):
-        user = self.context['request'].user
-        try:
-            author = User.objects.get(pk=value)
-        except User.DoesNotExist:
-            raise NotFound("Автор не найден.")
-
-        if author == user:
-            raise serializers.ValidationError("Нельзя подписаться на себя.")
-
-        return value
-
-    def create(self, validated_data):
-        request = self.context['request']
-        author_id = validated_data['author_id']
-        author = User.objects.get(pk=author_id)
-        try:
-            return Follow.objects.create(user=request.user, author=author)
-        except IntegrityError:
-            raise serializers.ValidationError(
-                "Вы уже подписаны на этого автора!"
-            )
-
-
-class UnsubscribeSerializer(serializers.Serializer):
-    author_id = serializers.IntegerField()
-
-    def validate_author_id(self, value):
-        request = self.context["request"]
-        try:
-            author = User.objects.get(pk=value)
-        except User.DoesNotExist:
-            raise NotFound("Автор не найден.")
-        if not Follow.objects.filter(
-                user=request.user,
-                author=author
-        ).exists():
-            raise serializers.ValidationError(
-                "Вы не подписаны на этого автора!"
-            )
-        return value
-
-    def delete(self):
-        request = self.context['request']
-        author_id = self.validated_data['author_id']
-        Follow.objects.filter(user=request.user, author_id=author_id).delete()
-
-
-class UserCreateSerializer(BaseUserCreateSerializer):
-    username = serializers.CharField(
-        required=True,
-        allow_blank=False,
-        max_length=150,
-        validators=[UnicodeUsernameValidator()]
-    )
-
-    class Meta(BaseUserCreateSerializer.Meta):
-        fields = BaseUserCreateSerializer.Meta.fields + ('username',)
-
-
-class SubscriptionRecipeSerializer(serializers.ModelSerializer):
-    image = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Recipe
-        fields = ("id", "name", "image", "cooking_time")
-
-    def get_image(self, obj):
-        if obj.image:
-            return obj.image.url
-        return ""
 
 
 class SubscriptionSerializer(serializers.ModelSerializer):
@@ -197,3 +119,67 @@ class SetAvatarSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ("avatar",)
+
+
+class SubscribeSerializer(serializers.Serializer):
+    author_id = serializers.IntegerField()
+
+    def validate_author_id(self, value):
+        user = self.context['request'].user
+        try:
+            author = User.objects.get(pk=value)
+        except User.DoesNotExist:
+            raise NotFound("Автор не найден.")
+
+        if author == user:
+            raise serializers.ValidationError("Нельзя подписаться на себя.")
+
+        return value
+
+    def create(self, validated_data):
+        request = self.context['request']
+        author_id = validated_data['author_id']
+        author = User.objects.get(pk=author_id)
+        try:
+            return Follow.objects.create(user=request.user, author=author)
+        except IntegrityError:
+            raise serializers.ValidationError(
+                "Вы уже подписаны на этого автора!"
+            )
+
+
+class UnsubscribeSerializer(serializers.Serializer):
+    author_id = serializers.IntegerField()
+
+    def validate_author_id(self, value):
+        request = self.context["request"]
+        try:
+            author = User.objects.get(pk=value)
+        except User.DoesNotExist:
+            raise NotFound("Автор не найден.")
+        if not Follow.objects.filter(
+                user=request.user,
+                author=author
+        ).exists():
+            raise serializers.ValidationError(
+                "Вы не подписаны на этого автора!"
+            )
+        return value
+
+    def delete(self):
+        request = self.context['request']
+        author_id = self.validated_data['author_id']
+        Follow.objects.filter(user=request.user, author_id=author_id).delete()
+
+
+class SubscriptionRecipeSerializer(serializers.ModelSerializer):
+    image = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Recipe
+        fields = ("id", "name", "image", "cooking_time")
+
+    def get_image(self, obj):
+        if obj.image:
+            return obj.image.url
+        return ""

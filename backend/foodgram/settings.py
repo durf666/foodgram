@@ -145,7 +145,6 @@ REST_FRAMEWORK = {
 DJOSER = {
     "LOGIN_FIELD": "email",
     "SERIALIZERS": {
-        "user_create": "users.serializers.UserCreateSerializer",
         "user": "users.serializers.UserListSerializer",
         "user_list": "users.serializers.UserListSerializer",
         "current_user": "users.serializers.UserListSerializer",
