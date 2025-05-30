@@ -1,6 +1,6 @@
 from django.contrib.auth.models import AbstractUser
-from django.core.exceptions import ValidationError
 from django.db import models
+
 from .constants import MAX_NAME_LENGTH
 
 
@@ -53,8 +53,6 @@ class Follow(models.Model):
                 name="prevent_self_follow"
             )
         ]
-
-
 
     def __str__(self):
         return f"{self.user} подписан на {self.author}"

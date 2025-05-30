@@ -63,7 +63,6 @@ class IngredientAmountSerializer(serializers.ModelSerializer):
         fields = ("id", "name", "measurement_unit", "amount")
 
 
-
 class RecipeTagWriteSerializer(serializers.ModelSerializer):
     """
     Сериализатор для записи тегов рецепта.
