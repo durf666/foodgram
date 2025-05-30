@@ -27,7 +27,6 @@ class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = IngredientSerializer
     pagination_class = None
     filter_backends = [IngredientSearchFilter]
-    # Фильтрация через кастомный IngredientSearchFilter
 
 
 class RecipeViewSet(viewsets.ModelViewSet):
@@ -61,40 +60,9 @@ class RecipeViewSet(viewsets.ModelViewSet):
 
         return queryset
 
-    def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        self.perform_create(serializer)
-        read_serializer = RecipeReadSerializer(
-            serializer.instance, context={'request': request}
-        )
-        headers = self.get_success_headers(serializer.data)
-        return Response(
-            read_serializer.data,
-            status=status.HTTP_201_CREATED,
-            headers=headers,
-        )
-
-    def update(self, request, *args, **kwargs):
-        partial = kwargs.pop('partial', False)
-        instance = self.get_object()
-        serializer = self.get_serializer(
-            instance,
-            data=request.data,
-            partial=partial,
-        )
-        serializer.is_valid(raise_exception=True)
-        self.perform_update(serializer)
-        read_serializer = RecipeReadSerializer(
-            serializer.instance,
-            context={'request': request},
-        )
-        return Response(read_serializer.data, status=status.HTTP_200_OK)
-
     @action(detail=True, methods=["get"], url_path="get-link")
     def get_short_link(self, request, pk=None):
         recipe = self.get_object()
-        # Используем build_absolute_uri для генерации абсолютного URL
         base_url = request.build_absolute_uri('/')
         base_url = base_url.rstrip('/')
         short_link = (
