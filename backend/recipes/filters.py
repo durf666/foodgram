@@ -23,11 +23,7 @@ class RecipeFilter(django_filters.FilterSet):
         to_field_name="slug",
         queryset=Tag.objects.all(),
     )
-    name = django_filters.CharFilter(
-        field_name="name",
-        lookup_expr="icontains",
-    )
-    author = django_filters.ModelChoiceFilter(queryset=User.objects.all())
+
     is_favorited = django_filters.BooleanFilter(
         method='filter_is_favorited',
         label='В избранном'
@@ -39,7 +35,7 @@ class RecipeFilter(django_filters.FilterSet):
 
     class Meta:
         model = Recipe
-        fields = ["author", "tags", "is_favorited", "is_in_shopping_cart"]
+        fields = ["author", "name", "tags", "is_favorited", "is_in_shopping_cart"]
 
     def filter_is_favorited(self, queryset, name, value):
         user = getattr(self.request, "user", None)
@@ -47,7 +43,7 @@ class RecipeFilter(django_filters.FilterSet):
         if not user or not user.is_authenticated:
             return queryset.none()
 
-        if value in (True, 'true', 'True', '1', 1):
+        if value:
             return queryset.filter(in_favorites__user=user)
         return queryset
 
@@ -57,6 +53,6 @@ class RecipeFilter(django_filters.FilterSet):
         if not user or not user.is_authenticated:
             return queryset.none()
 
-        if value in (True, 'true', 'True', '1', 1):
+        if value:
             return queryset.filter(in_shopping_carts__user=user)
         return queryset

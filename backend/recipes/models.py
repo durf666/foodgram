@@ -1,17 +1,26 @@
 from django.contrib.auth import get_user_model
 from django.core.validators import MinValueValidator
 from django.db import models
+from .constants import (
+    INGREDIENT_NAME_MAX_LENGTH,
+    MEASUREMENT_UNIT_MAX_LENGTH,
+    TAG_NAME_MAX_LENGTH,
+    TAG_SLUG_MAX_LENGTH,
+    RECIPE_NAME_MAX_LENGTH,
+    MIN_INGREDIENT_AMOUNT,
+    MIN_COOKING_TIME,
+)
 
 User = get_user_model()
 
 
 class Ingredient(models.Model):
     name = models.CharField(
-        max_length=128,
+        max_length=INGREDIENT_NAME_MAX_LENGTH,
         verbose_name="Название ингредиента",
     )
     measurement_unit = models.CharField(
-        max_length=64,
+        max_length=MEASUREMENT_UNIT_MAX_LENGTH,
         verbose_name="Единица измерения",
     )
 
@@ -31,8 +40,8 @@ class Ingredient(models.Model):
 
 
 class Tag(models.Model):
-    name = models.CharField(max_length=128, unique=True, verbose_name="Тег")
-    slug = models.SlugField(max_length=100, unique=True, verbose_name="Слаг")
+    name = models.CharField(max_length=TAG_NAME_MAX_LENGTH, unique=True, verbose_name="Тег")
+    slug = models.SlugField(max_length=TAG_SLUG_MAX_LENGTH, unique=True, verbose_name="Слаг")
 
     class Meta:
         verbose_name = "Тег"
@@ -49,14 +58,14 @@ class UserRecipeRelation(models.Model):
         on_delete=models.CASCADE,
         verbose_name="Пользователь",
     )
-    recipe = models.ForeignKey(
-        "Recipe",
-        on_delete=models.CASCADE,
-        verbose_name="Рецепт",
-    )
-
     class Meta:
         abstract = True
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "recipe"],
+                name="%(app_label)s_%(class)s_user_recipe_uniq"
+            )
+        ]
 
 
 class ShoppingCart(UserRecipeRelation):
@@ -66,16 +75,9 @@ class ShoppingCart(UserRecipeRelation):
         related_name="in_shopping_carts",
         verbose_name="Рецепт",
     )
-
     class Meta(UserRecipeRelation.Meta):
         verbose_name = "Список покупок"
         verbose_name_plural = "Списки покупок"
-        constraints = [
-            models.UniqueConstraint(
-                fields=["user", "recipe"],
-                name="unique_shopping_cart"
-            )
-        ]
 
     def __str__(self):
         return f"{self.user} — {self.recipe}"
@@ -88,16 +90,9 @@ class Favorite(UserRecipeRelation):
         related_name="in_favorites",
         verbose_name="Рецепт",
     )
-
     class Meta(UserRecipeRelation.Meta):
         verbose_name = "Избранный рецепт"
         verbose_name_plural = "Избранные рецепты"
-        constraints = [
-            models.UniqueConstraint(
-                fields=["user", "recipe"],
-                name="unique_favorite"
-            )
-        ]
 
     def __str__(self):
         return f"{self.user} — {self.recipe}"
@@ -118,7 +113,7 @@ class IngredientAmount(models.Model):
     )
     amount = models.PositiveSmallIntegerField(
         verbose_name="Количество",
-        validators=[MinValueValidator(1)]
+        validators=[MinValueValidator(MIN_INGREDIENT_AMOUNT)]
     )
 
     class Meta:
@@ -136,7 +131,7 @@ class IngredientAmount(models.Model):
 
 
 class Recipe(models.Model):
-    name = models.CharField(max_length=256, verbose_name="Название рецепта")
+    name = models.CharField(max_length=RECIPE_NAME_MAX_LENGTH, verbose_name="Название рецепта")
     author = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
@@ -155,7 +150,7 @@ class Recipe(models.Model):
     )
     cooking_time = models.PositiveSmallIntegerField(
         verbose_name="Время приготовления (мин)",
-        validators=[MinValueValidator(1)],
+        validators=[MinValueValidator(MIN_COOKING_TIME)],
     )
     pub_date = models.DateTimeField(
         auto_now_add=True,
