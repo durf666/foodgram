@@ -79,34 +79,22 @@ class UserRecipeRelation(models.Model):
 
 
 class ShoppingCart(UserRecipeRelation):
-    recipe = models.ForeignKey(
-        "Recipe",
-        on_delete=models.CASCADE,
-        related_name="in_shopping_carts",
-        verbose_name="Рецепт",
-    )
 
     class Meta(UserRecipeRelation.Meta):
         verbose_name = "Список покупок"
         verbose_name_plural = "Списки покупок"
-        default_related_name = "shoppingcarts"
+        default_related_name = "in_shopping_carts"
 
     def __str__(self):
         return f"{self.user} — {self.recipe}"
 
 
 class Favorite(UserRecipeRelation):
-    recipe = models.ForeignKey(
-        "Recipe",
-        on_delete=models.CASCADE,
-        related_name="in_favorites",
-        verbose_name="Рецепт",
-    )
 
     class Meta(UserRecipeRelation.Meta):
         verbose_name = "Избранный рецепт"
         verbose_name_plural = "Избранные рецепты"
-        default_related_name = "favorites"
+        default_related_name = "in_favorites"
 
     def __str__(self):
         return f"{self.user} — {self.recipe}"
