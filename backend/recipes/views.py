@@ -1,3 +1,4 @@
+from django.db.models import Sum
 from django.http import HttpResponse
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import status, viewsets
@@ -35,6 +36,14 @@ class RecipeViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend]
     filterset_class = RecipeFilter
     pagination_class = LimitOffsetPagination
+
+    def get_filterset(self, request, queryset, view):
+        filterset_class = self.filterset_class
+        return filterset_class(
+            request.query_params,
+            queryset=queryset,
+            request=request,  # Передаём request в фильтр
+        )
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -182,7 +191,6 @@ class RecipeViewSet(viewsets.ModelViewSet):
         permission_classes=[IsAuthenticatedOrReadOnly],
     )
     def download_shopping_cart(self, request):
-        from django.db.models import Sum
         user = request.user
         ingredients = IngredientAmount.objects.filter(
             recipe__in=ShoppingCart.objects.filter(user=user).values_list(

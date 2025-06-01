@@ -37,7 +37,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
     def get_recipes(self, obj):
         request = self.context.get("request")
         limit = request.query_params.get("recipes_limit") if request else None
-        recipes = obj.recipe_set.all()
+        recipes = obj.recipes.all()
         if limit is not None:
             try:
                 limit = int(limit)
@@ -52,7 +52,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
         ).data
 
     def get_recipes_count(self, obj):
-        return obj.recipe_set.count()
+        return obj.recipes.count()
 
     def get_avatar(self, obj):
         if obj.avatar:

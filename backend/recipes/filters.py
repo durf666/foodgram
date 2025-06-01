@@ -33,12 +33,22 @@ class RecipeFilter(django_filters.FilterSet):
         label='В корзине'
     )
 
+    def __init__(self, *args, **kwargs):
+        self.request = kwargs.pop('request', None)
+        super().__init__(*args, **kwargs)
+
     class Meta:
         model = Recipe
-        fields = ["author", "name", "tags", "is_favorited", "is_in_shopping_cart"]
+        fields = [
+            "author",
+            "name",
+            "tags",
+            "is_favorited",
+            "is_in_shopping_cart"
+        ]
 
     def filter_is_favorited(self, queryset, name, value):
-        user = getattr(self.request, "user", None)
+        user = self.request.user if self.request else None
 
         if not user or not user.is_authenticated:
             return queryset.none()
@@ -48,7 +58,7 @@ class RecipeFilter(django_filters.FilterSet):
         return queryset
 
     def filter_is_in_shopping_cart(self, queryset, name, value):
-        user = getattr(self.request, "user", None)
+        user = self.request.user if self.request else None
 
         if not user or not user.is_authenticated:
             return queryset.none()

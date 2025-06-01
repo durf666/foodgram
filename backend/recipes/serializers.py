@@ -2,35 +2,11 @@ from django.contrib.auth import get_user_model
 from drf_extra_fields.fields import Base64ImageField
 from rest_framework import serializers
 
+from users.serializers import UserListSerializer
+
 from .models import Ingredient, IngredientAmount, Recipe, Tag
 
 User = get_user_model()
-
-
-class UserShortSerializer(serializers.ModelSerializer):
-    """
-    Сериализатор пользователя для поля 'author' в рецепте.
-    Используется только для отображения краткой информации об авторе рецепта.
-    """
-    is_subscribed = serializers.SerializerMethodField()
-
-    class Meta:
-        model = User
-        fields = (
-            "id",
-            "email",
-            "username",
-            "first_name",
-            "last_name",
-            "is_subscribed",
-            "avatar",
-        )
-
-    def get_is_subscribed(self, obj):
-        request = self.context.get('request')
-        if not request or request.user.is_anonymous:
-            return False
-        return obj.following.filter(user=request.user).exists()
 
 
 class TagSerializer(serializers.ModelSerializer):
@@ -102,7 +78,7 @@ class RecipeReadSerializer(serializers.ModelSerializer):
         many=True,
         source="ingredient_amounts",
     )
-    author = UserShortSerializer()
+    author = UserListSerializer()
     is_favorited = serializers.SerializerMethodField()
     is_in_shopping_cart = serializers.SerializerMethodField()
 
