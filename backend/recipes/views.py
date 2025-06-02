@@ -37,38 +37,6 @@ class RecipeViewSet(viewsets.ModelViewSet):
     filterset_class = RecipeFilter
     pagination_class = LimitOffsetPagination
 
-    def get_filterset(self, request, queryset, view):
-        filterset_class = self.filterset_class
-        return filterset_class(
-            request.query_params,
-            queryset=queryset,
-            request=request,  # Передаём request в фильтр
-        )
-
-    def get_queryset(self):
-        queryset = super().get_queryset()
-        user = self.request.user
-
-        # Проверяем параметр is_favorited
-        is_favorited = self.request.query_params.get('is_favorited')
-        if is_favorited in ('1', 'true', 'True'):
-            if user.is_authenticated:
-                queryset = queryset.filter(in_favorites__user=user)
-            else:
-                queryset = queryset.none()
-
-        # Проверяем параметр is_in_shopping_cart
-        is_in_shopping_cart = self.request.query_params.get(
-            'is_in_shopping_cart'
-        )
-        if is_in_shopping_cart in ('1', 'true', 'True'):
-            if user.is_authenticated:
-                queryset = queryset.filter(in_shopping_carts__user=user)
-            else:
-                queryset = queryset.none()
-
-        return queryset
-
     @action(detail=True, methods=["get"], url_path="get-link")
     def get_short_link(self, request, pk=None):
         recipe = self.get_object()

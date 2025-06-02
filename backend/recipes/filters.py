@@ -1,10 +1,7 @@
-import django_filters
-from django.contrib.auth import get_user_model
+from django_filters.rest_framework import FilterSet, filters
 from rest_framework.filters import SearchFilter
 
-from .models import Recipe, Tag
-
-User = get_user_model()
+from recipes.models import Recipe, Tag
 
 
 class IngredientSearchFilter(SearchFilter):
@@ -17,52 +14,31 @@ class IngredientSearchFilter(SearchFilter):
         return queryset
 
 
-class RecipeFilter(django_filters.FilterSet):
-    tags = django_filters.ModelMultipleChoiceFilter(
-        field_name="tags__slug",
-        to_field_name="slug",
+class RecipeFilter(FilterSet):
+    tags = filters.ModelMultipleChoiceFilter(
         queryset=Tag.objects.all(),
+        field_name='tags__slug',
+        to_field_name='slug',
     )
-
-    is_favorited = django_filters.BooleanFilter(
-        method='filter_is_favorited',
-        label='В избранном'
+    is_favorited = filters.BooleanFilter(
+        method='get_is_favorited'
     )
-    is_in_shopping_cart = django_filters.BooleanFilter(
-        method='filter_is_in_shopping_cart',
-        label='В корзине'
+    is_in_shopping_cart = filters.BooleanFilter(
+        method='get_is_in_shopping_cart'
     )
-
-    def __init__(self, *args, **kwargs):
-        self.request = kwargs.pop('request', None)
-        super().__init__(*args, **kwargs)
 
     class Meta:
         model = Recipe
-        fields = [
-            "author",
-            "name",
-            "tags",
-            "is_favorited",
-            "is_in_shopping_cart"
-        ]
+        fields = ('author', 'tags', 'is_favorited', 'is_in_shopping_cart')
 
-    def filter_is_favorited(self, queryset, name, value):
-        user = self.request.user if self.request else None
-
-        if not user or not user.is_authenticated:
-            return queryset.none()
-
-        if value:
-            return queryset.filter(in_favorites__user=user)
+    def get_is_favorited(self, queryset, name, value):
+        if (hasattr(self, 'request') and self.request
+                and self.request.user.is_authenticated and value):
+            return queryset.filter(in_favorites__user=self.request.user)
         return queryset
 
-    def filter_is_in_shopping_cart(self, queryset, name, value):
-        user = self.request.user if self.request else None
-
-        if not user or not user.is_authenticated:
-            return queryset.none()
-
-        if value:
-            return queryset.filter(in_shopping_carts__user=user)
+    def get_is_in_shopping_cart(self, queryset, name, value):
+        if (hasattr(self, 'request') and self.request
+                and self.request.user.is_authenticated and value):
+            return queryset.filter(in_shopping_carts__user=self.request.user)
         return queryset
