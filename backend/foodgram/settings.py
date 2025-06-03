@@ -38,9 +38,11 @@ ALLOWED_HOSTS = [
 ]
 
 CSRF_TRUSTED_ORIGINS = [
-    "https://foodgram.myddns.me"
+    "https://foodgram.myddns.me",
+    "http://foodgram.myddns.me",  # на случай HTTP
+    "https://62.84.121.124",      # если заходят по IP
+    "http://62.84.121.124"        # + HTTP версия
 ]
-
 
 # Application definition
 
