@@ -7,10 +7,10 @@ from .constants import MAX_NAME_LENGTH
 class User(AbstractUser):
     email = models.EmailField(unique=True)
     first_name = models.CharField(
-        max_length=MAX_NAME_LENGTH, verbose_name="Имя"
+        max_length=MAX_NAME_LENGTH, verbose_name="First name"
     )
     last_name = models.CharField(
-        max_length=MAX_NAME_LENGTH, verbose_name="Фамилия"
+        max_length=MAX_NAME_LENGTH, verbose_name="Last name"
     )
     avatar = models.ImageField(upload_to="avatars/", blank=True, null=True)
 
@@ -18,8 +18,8 @@ class User(AbstractUser):
     REQUIRED_FIELDS = ["username", "first_name", "last_name"]
 
     class Meta:
-        verbose_name = "Пользователь"
-        verbose_name_plural = "Пользователи"
+        verbose_name = "User"
+        verbose_name_plural = "Users"
         ordering = ["username"]
 
     def __str__(self):

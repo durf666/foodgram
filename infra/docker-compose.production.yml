@@ -12,7 +12,7 @@ services:
       - "5432:5432"
 
   backend:
-    image: durf666/foodgram_backend:latest
+    image: durf666/foodgram-backend:latest
     container_name: foodgram-backend
     command: >
       sh -c "sleep 15 && \
@@ -31,7 +31,7 @@ services:
       - db
 
   frontend:
-    image: durf666/foodgram_frontend:latest
+    image: durf666/foodgram-frontend:latest
     container_name: foodgram-front
     command: >
       sh -c "npm install --legacy-peer-deps && npm run build && cp -r /app/build/static/* /app/static/"
@@ -41,7 +41,7 @@ services:
       - backend
 
   nginx:
-    image: durf666/foodgram_gateway:latest
+    image: durf666/foodgram-gateway:latest
     container_name: foodgram-proxy
     ports:
       - "8081:80"

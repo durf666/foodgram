@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 
-from .models import Ingredient, Recipe, Tag
+from .models import Ingredient, Recipe, Tag, IngredientAmount
 
 User = get_user_model()
 
@@ -19,6 +19,10 @@ class TagAdmin(admin.ModelAdmin):
     list_per_page = 20
 
 
+class IngredientAmountInline(admin.TabularInline):
+    model = IngredientAmount
+    extra = 1
+
 @admin.register(Recipe)
 class RecipeAdmin(admin.ModelAdmin):
     list_display = ('name', 'author', 'favorites_count')  # Name and author
@@ -26,13 +30,15 @@ class RecipeAdmin(admin.ModelAdmin):
     list_filter = ('tags',)  # Filter by tags
     filter_horizontal = ('tags',)  # Convenient tag selection
     list_per_page = 20
+    inlines = [IngredientAmountInline]
 
     def favorites_count(self, obj):
         return obj.in_favorites.count()  # Number in favorites
     favorites_count.short_description = 'In favorites'
 
-    def save_model(self, request, obj, form, change):
-        if not obj.ingredientamount_set.exists():
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        recipe = form.instance
+        if recipe.ingredientamount_set.count() == 0:
             from django.core.exceptions import ValidationError
             raise ValidationError('Recipe must have at least one ingredient!')
-        super().save_model(request, obj, form, change)
