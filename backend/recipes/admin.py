@@ -1,5 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.forms.models import BaseInlineFormSet
 
 from .models import Ingredient, IngredientAmount, Recipe, Tag
 
@@ -19,18 +21,19 @@ class TagAdmin(admin.ModelAdmin):
     list_per_page = 20
 
 
-from django.forms.models import BaseInlineFormSet
-
 class IngredientAmountInlineFormSet(BaseInlineFormSet):
     def clean(self):
         super().clean()
         count = 0
         for form in self.forms:
-            if form.cleaned_data and not form.cleaned_data.get('DELETE', False):
+            if form.cleaned_data and not form.cleaned_data.get('DELETE'):
                 count += 1
         if count == 0:
-            from django.core.exceptions import ValidationError
-            raise ValidationError('Recipe must have at least one ingredient!')
+            raise ValidationError(
+                'Recipe must have at least one '
+                'ingredient!'
+            )
+
 
 class IngredientAmountInline(admin.TabularInline):
     model = IngredientAmount
@@ -50,4 +53,3 @@ class RecipeAdmin(admin.ModelAdmin):
     def favorites_count(self, obj):
         return obj.in_favorites.count()  # Number in favorites
     favorites_count.short_description = 'In favorites'
-
