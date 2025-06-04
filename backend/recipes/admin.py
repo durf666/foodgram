@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 
-from .models import Ingredient, Recipe, Tag, IngredientAmount
+from .models import Ingredient, IngredientAmount, Recipe, Tag
 
 User = get_user_model()
 
