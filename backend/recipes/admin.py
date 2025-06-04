@@ -34,5 +34,5 @@ class RecipeAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         if not obj.ingredientamount_set.exists():
             from django.core.exceptions import ValidationError
-            raise ValidationError('A recipe must have at least one ingredient!')
+            raise ValidationError('Recipe must have at least one ingredient!')
         super().save_model(request, obj, form, change)
