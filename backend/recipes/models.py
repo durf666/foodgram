@@ -13,16 +13,16 @@ User = get_user_model()
 class Ingredient(models.Model):
     name = models.CharField(
         max_length=INGREDIENT_NAME_MAX_LENGTH,
-        verbose_name="Название ингредиента",
+        verbose_name="Ingredient name",
     )
     measurement_unit = models.CharField(
         max_length=MEASUREMENT_UNIT_MAX_LENGTH,
-        verbose_name="Единица измерения",
+        verbose_name="Measurement unit",
     )
 
     class Meta:
-        verbose_name = "Ингредиент"
-        verbose_name_plural = "Ингредиенты"
+        verbose_name = "Ingredient"
+        verbose_name_plural = "Ingredients"
         ordering = ["name"]
         constraints = [
             models.UniqueConstraint(
@@ -39,17 +39,17 @@ class Tag(models.Model):
     name = models.CharField(
         max_length=TAG_NAME_MAX_LENGTH,
         unique=True,
-        verbose_name="Тег"
+        verbose_name="Tag"
     )
     slug = models.SlugField(
         max_length=TAG_SLUG_MAX_LENGTH,
         unique=True,
-        verbose_name="Слаг"
+        verbose_name="Slug"
     )
 
     class Meta:
-        verbose_name = "Тег"
-        verbose_name_plural = "Теги"
+        verbose_name = "Tag"
+        verbose_name_plural = "Tags"
         ordering = ["name"]
 
     def __str__(self):
@@ -60,12 +60,12 @@ class UserRecipeRelation(models.Model):
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        verbose_name="Пользователь",
+        verbose_name="User",
     )
     recipe = models.ForeignKey(
         "Recipe",
         on_delete=models.CASCADE,
-        verbose_name="Рецепт",
+        verbose_name="Recipe",
     )
 
     class Meta:
@@ -81,8 +81,8 @@ class UserRecipeRelation(models.Model):
 class ShoppingCart(UserRecipeRelation):
 
     class Meta(UserRecipeRelation.Meta):
-        verbose_name = "Список покупок"
-        verbose_name_plural = "Списки покупок"
+        verbose_name = "Shopping cart"
+        verbose_name_plural = "Shopping carts"
         default_related_name = "in_shopping_carts"
 
     def __str__(self):
@@ -92,8 +92,8 @@ class ShoppingCart(UserRecipeRelation):
 class Favorite(UserRecipeRelation):
 
     class Meta(UserRecipeRelation.Meta):
-        verbose_name = "Избранный рецепт"
-        verbose_name_plural = "Избранные рецепты"
+        verbose_name = "Favorite recipe"
+        verbose_name_plural = "Favorite recipes"
         default_related_name = "in_favorites"
 
     def __str__(self):
@@ -105,22 +105,22 @@ class IngredientAmount(models.Model):
         "Recipe",
         on_delete=models.CASCADE,
         related_name="ingredient_amounts",
-        verbose_name="Рецепт",
+        verbose_name="Recipe",
     )
     ingredient = models.ForeignKey(
         Ingredient,
         on_delete=models.CASCADE,
         related_name="ingredient_amounts",
-        verbose_name="Ингредиент",
+        verbose_name="Ingredient",
     )
     amount = models.PositiveSmallIntegerField(
-        verbose_name="Количество",
+        verbose_name="Amount",
         validators=[MinValueValidator(MIN_INGREDIENT_AMOUNT)]
     )
 
     class Meta:
-        verbose_name = "Количество ингредиента"
-        verbose_name_plural = "Количество ингредиентов"
+        verbose_name = "Ingredient amount"
+        verbose_name_plural = "Ingredient amounts"
         constraints = [
             models.UniqueConstraint(
                 fields=["recipe", "ingredient"],
@@ -135,36 +135,36 @@ class IngredientAmount(models.Model):
 class Recipe(models.Model):
     name = models.CharField(
         max_length=RECIPE_NAME_MAX_LENGTH,
-        verbose_name="Название рецепта"
+        verbose_name="Recipe name"
     )
     author = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        verbose_name="Автор",
+        verbose_name="Author",
     )
     ingredients = models.ManyToManyField(
-        Ingredient, through="IngredientAmount", verbose_name="Ингредиенты"
+        Ingredient, through="IngredientAmount", verbose_name="Ingredients"
     )
-    tags = models.ManyToManyField(Tag, verbose_name="Теги")
+    tags = models.ManyToManyField(Tag, verbose_name="Tags")
     image = models.ImageField(
         upload_to="recipes/images/",
-        verbose_name="Картинка",
+        verbose_name="Image",
     )
     text = models.TextField(
-        verbose_name="Описание",
+        verbose_name="Description",
     )
     cooking_time = models.PositiveSmallIntegerField(
-        verbose_name="Время приготовления (мин)",
+        verbose_name="Cooking time (min)",
         validators=[MinValueValidator(MIN_COOKING_TIME)],
     )
     pub_date = models.DateTimeField(
         auto_now_add=True,
-        verbose_name="Дата публикации",
+        verbose_name="Publication date",
     )
 
     class Meta:
-        verbose_name = "Рецепт"
-        verbose_name_plural = "Рецепты"
+        verbose_name = "Recipe"
+        verbose_name_plural = "Recipes"
         ordering = ["-pub_date"]
         default_related_name = "recipes"
 
