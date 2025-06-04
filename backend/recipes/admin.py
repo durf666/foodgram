@@ -23,6 +23,7 @@ class IngredientAmountInline(admin.TabularInline):
     model = IngredientAmount
     extra = 1
 
+
 @admin.register(Recipe)
 class RecipeAdmin(admin.ModelAdmin):
     list_display = ('name', 'author', 'favorites_count')  # Name and author
