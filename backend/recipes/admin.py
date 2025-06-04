@@ -40,6 +40,6 @@ class RecipeAdmin(admin.ModelAdmin):
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
         recipe = form.instance
-        if recipe.ingredientamount_set.count() == 0:
+        if recipe.ingredient_amounts.count() == 0:
             from django.core.exceptions import ValidationError
             raise ValidationError('Recipe must have at least one ingredient!')
