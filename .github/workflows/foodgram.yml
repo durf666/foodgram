@@ -6,9 +6,9 @@ on:
 
 env:
   DOCKERHUB_USERNAME: durf666
-  BACKEND_IMAGE: foodgram_backend
-  FRONTEND_IMAGE: foodgram_frontend
-  GATEWAY_IMAGE: foodgram_gateway
+  BACKEND_IMAGE: foodgram-backend
+  FRONTEND_IMAGE: foodgram-frontend
+  GATEWAY_IMAGE: foodgram-gateway
 
 jobs:
   lint-and-test:
